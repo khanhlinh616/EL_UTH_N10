@@ -87,3 +87,8 @@ export function decideSet(setId, decision, note = "") {
 export function reopenSet(setId) {
   return request(`/sets/${setId}/reopen`, { method: "POST" });
 }
+
+export function listEvals(split = "") {
+  const qs = split ? `?split=${encodeURIComponent(split)}` : "";
+  return request(`/evals${qs}`);
+}

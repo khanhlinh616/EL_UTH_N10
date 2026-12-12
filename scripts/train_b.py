@@ -10,7 +10,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "be"))
 
-from app.ext.b import assign_bio_label_list if False else None  # noqa: F401
 from app.ext.b import assign_bio_tags, build_bio_label_list, scale_bbox_to_1000
 from app.ocr.paddle import run_paddle
 
