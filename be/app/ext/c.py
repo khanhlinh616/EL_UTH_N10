@@ -94,19 +94,24 @@ def _match_in_ocr(val: Any, ocr_data: dict[str, Any]) -> tuple[list[float] | Non
         words = page.get("words", [])
         norm_words = [norm_cmp_str(w.get("text", "")) for w in words]
         for i in range(len(words)):
-            if norm_words[i] == target_tokens[0]:
+            if norm_words[i] == target:
+                span = [words[i]]
+            elif norm_words[i] == target_tokens[0]:
                 end = min(len(words), i + len(target_tokens))
-                if norm_words[i:end] == target_tokens:
-                    span = words[i:end]
-                    bbox = [
-                        min(w["bbox"][0] for w in span),
-                        min(w["bbox"][1] for w in span),
-                        max(w["bbox"][2] for w in span),
-                        max(w["bbox"][3] for w in span),
-                    ]
-                    confs = [w["conf"] for w in span if "conf" in w]
-                    conf = sum(confs) / len(confs) if confs else None
-                    return bbox, conf, page.get("page", 1), True
+                if norm_words[i:end] != target_tokens:
+                    continue
+                span = words[i:end]
+            else:
+                continue
+            bbox = [
+                min(w["bbox"][0] for w in span),
+                min(w["bbox"][1] for w in span),
+                max(w["bbox"][2] for w in span),
+                max(w["bbox"][3] for w in span),
+            ]
+            confs = [w["conf"] for w in span if "conf" in w]
+            conf = sum(confs) / len(confs) if confs else None
+            return bbox, conf, page.get("page", 1), True
     return None, None, None, True
 
 
