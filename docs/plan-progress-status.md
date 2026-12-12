@@ -47,8 +47,8 @@
 - [x] FR-23: Đo thời gian xử lý (`test_eval.py` với dữ liệu tính tay TP=7, FP=1, FN=3 pass)
 
 ### Phase 6: OCR + A
-- [ ] FR-04: OCR chứng từ (Tesseract, PaddleOCR, cache OCR)
-- [ ] FR-06: Phương pháp A (regex và rule từ file cấu hình)
+- [x] FR-04: OCR chứng từ (`be/app/ocr/{base,tess,paddle}.py`, `test_ocr.py` pass với mock OCR; thiếu binary Tesseract & wheel PaddleOCR trên Python 3.14)
+- [x] FR-06: Phương pháp A (`be/app/ext/rules_a.json`, `be/app/ext/a.py`, `test_ext_a.py` pass) — chưa chạy thật trên `val` do thiếu OCR binary/wheel
 
 ### Phase 7: C (LLM)
 - [ ] FR-08: Phương pháp C (LLM xuất JSON theo schema, retry, `NOT_IN_OCR`)
@@ -62,7 +62,7 @@
 - [ ] Báo cáo cuối, `docs/ai-usage.md`, rà soát theo rules §20
 
 ## Chặn
-- (Chưa có)
+- P6 (chạy OCR thật & đánh giá A trên `val`): Thiếu binary `tesseract.exe` trên Windows và `paddlepaddle` chưa có wheel cho Python 3.14 — cần cài Tesseract OCR và dùng Python 3.11/3.12 để chạy PaddleOCR thật.
 
 ## Kết quả
 - (Chưa chạy đánh giá — sẽ cập nhật từ `evals`)

@@ -1,0 +1,59 @@
+"""FR-04: Tesseract OCR runner."""
+
+import os
+import time
+from typing import Any
+
+from app.core.errors import AppError
+from app.ocr.base import build_ocr_result, clamp_bbox, load_page_images
+
+
+def run_tesseract(file_path: str, mime_type: str, dpi: int = 200) -> tuple[dict[str, Any], float]:
+    try:
+        import pytesseract
+        from pytesseract import Output
+    except ImportError as exc:
+        raise AppError(503, "OCR_UNAVAILABLE", "pytesseract is not installed") from exc
+
+    cmd = os.getenv("CK_TESSERACT_CMD", "tesseract")
+    pytesseract.pytesseract.tesseract_cmd = cmd
+
+    t0 = time.perf_counter()
+    try:
+        images = load_page_images(file_path, mime_type, dpi=dpi)
+        pages_out: list[dict[str, Any]] = []
+        for page_idx, img in enumerate(images, start=1):
+            w, h = img.size
+            data = pytesseract.image_to_data(img, output_type=Output.DICT)
+            words: list[dict[str, Any]] = []
+            n = len(data.get("text", []))
+            for i in range(n):
+                txt = (data["text"][i] or "").strip()
+                if not txt:
+                    continue
+                conf_raw = float(data["conf"][i])
+                conf = max(0.0, min(1.0, conf_raw / 100.0)) if conf_raw >= 0 else 0.0
+                left = float(data["left"][i])
+                top = float(data["top"][i])
+                bw = float(data["width"][i])
+                bh = float(data["height"][i])
+                words.append(
+                    {
+                        "text": txt,
+                        "bbox": clamp_bbox([left, top, left + bw, top + bh], w, h),
+                        "conf": conf,
+                        "page": page_idx,
+                    }
+                )
+            pages_out.append({"page": page_idx, "width": w, "height": h, "words": words})
+    except pytesseract.TesseractNotFoundError as exc:
+        raise AppError(
+            503, "OCR_UNAVAILABLE", f"Tesseract binary not found ({cmd})"
+        ) from exc
+    except AppError:
+        raise
+    except Exception as exc:
+        raise AppError(500, "OCR_FAILED", f"Tesseract failed: {exc}") from exc
+
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    return build_ocr_result(pages_out), elapsed_ms
