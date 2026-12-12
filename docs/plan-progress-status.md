@@ -16,21 +16,21 @@
 - [x] P0: Kiểm tra phần cứng, xác minh ctv repo (`khanhlinh616`), cấu trúc thư mục, `.gitignore`, `.env.example`, `README.md`, `venv`, `ruff`, `pytest`
 
 ### Phase 1: DB (PL A)
-- [ ] PL-A / DB: Chốt JSON schema 3 loại chứng từ, `docs/erd.md`, models, migration, repo
+- [x] PL-A / DB: Chốt JSON schema 3 loại chứng từ (`be/app/core/schema.py`), `docs/erd.md`, SQLAlchemy models, Alembic migration (`alembic upgrade head` OK), repositories và `test_repo.py` pass
 
 ### Phase 2: BE lõi
-- [ ] FR-05 (norm): Chuẩn hóa giá trị và hợp đồng đầu ra chung
-- [ ] FR-09: Kiểm tra đủ loại chứng từ và trường bắt buộc
-- [ ] FR-10: Đối chiếu số lượng giữa các chứng từ
-- [ ] FR-11: Đối chiếu trọng lượng giữa các chứng từ
-- [ ] FR-12: Kiểm tra nội bộ chứng từ và trường định danh chung
-- [ ] FR-13: Ghi nhận và quản lý lỗi kiểm tra
-- [ ] FR-01: Tạo bộ chứng từ và tải chứng từ lên
-- [ ] FR-02: Xem danh sách và trạng thái bộ chứng từ
-- [ ] FR-03: Chạy xử lý nền và máy trạng thái
-- [ ] FR-14: API xem chứng từ và trường trích xuất
-- [ ] FR-15: API chỉnh sửa trường thủ công
-- [ ] FR-16: API xác nhận hoặc từ chối bộ chứng từ
+- [x] FR-05 (norm): Chuẩn hóa giá trị (ngày, số, trọng lượng, số lượng, tiền tệ, chuỗi) trong `be/app/core/norm.py` (`test_norm.py` pass)
+- [x] FR-09: Kiểm tra đủ loại chứng từ và trường bắt buộc (`be/app/val/req.py`)
+- [x] FR-10: Đối chiếu số lượng giữa các chứng từ (`be/app/val/qty.py`)
+- [x] FR-11: Đối chiếu trọng lượng giữa các chứng từ (`be/app/val/wt.py`)
+- [x] FR-12: Kiểm tra nội bộ chứng từ và trường định danh chung (`be/app/val/cons.py`)
+- [x] FR-13: Ghi nhận và tổng hợp lỗi kiểm tra (`be/app/val/issue.py`, `test_val.py` pass)
+- [x] FR-01: Tạo bộ chứng từ và tải chứng từ lên (`be/app/svc/sets.py`, `be/app/api/sets.py`)
+- [x] FR-02: Xem danh sách và trạng thái bộ chứng từ (`GET /api/sets`)
+- [x] FR-03: Chạy xử lý nền và máy trạng thái (`be/app/svc/pipeline.py`, `POST /api/sets/{id}/runs`)
+- [x] FR-14: API xem chứng từ và trường trích xuất (`GET /api/sets/{id}`)
+- [x] FR-15: API chỉnh sửa và khôi phục trường thủ công (`PATCH/POST /api/sets/{id}/fields/{fid}`)
+- [x] FR-16: API xác nhận, từ chối và mở lại bộ (`POST /api/sets/{id}/decision|reopen`) — `test_api_flow.py` + full suite 18 passed
 
 ### Phase 3: FE
 - [ ] FE Danh sách (FR-01, FR-02): Tạo bộ, tải chứng từ, lọc trạng thái
