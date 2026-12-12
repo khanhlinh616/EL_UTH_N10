@@ -16,7 +16,7 @@
 - [x] P0: Kiểm tra phần cứng, xác minh ctv repo (`khanhlinh616`), cấu trúc thư mục, `.gitignore`, `.env.example`, `README.md`, `venv`, `ruff`, `pytest`
 
 ### Phase 1: DB (PL A)
-- [ ] PL-A / DB: Chốt JSON schema 3 loại chứng từ, `docs/erd.md`, models, migration, repo
+- [x] PL-A / DB: Chốt JSON schema 3 loại chứng từ (`be/app/core/schema.py`), `docs/erd.md`, SQLAlchemy models, Alembic migration (`alembic upgrade head` OK), repositories và `test_repo.py` pass
 
 ### Phase 2: BE lõi
 - [ ] FR-05 (norm): Chuẩn hóa giá trị và hợp đồng đầu ra chung
