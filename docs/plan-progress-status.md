@@ -37,21 +37,21 @@
 - [x] FE Chi tiết (FR-03, FR-13, FR-14, FR-15, FR-16): Xem ảnh/PDF + bbox, bảng trường, lỗi, sửa, xác nhận/từ chối (`fe/src/pages/DetailPage.jsx`, `scripts/seed.py`, `npm run build` OK)
 
 ### Phase 4: Dữ liệu
-- [ ] FR-17: Sinh bộ chứng từ giả lập kèm ground-truth (`scripts/gen.py`)
-- [ ] FR-18: Chèn lỗi có nhãn vào bộ chứng từ
-- [ ] FR-19: Chia tập train, validation, test
+- [x] FR-17: Sinh bộ chứng từ giả lập kèm ground-truth, bbox, nhiễu (`scripts/gen.py`)
+- [x] FR-18: Chèn lỗi có nhãn vào bộ chứng từ và render lại ảnh
+- [x] FR-19: Chia tập train, validation, test (`test_seen` + `test_unseen`), `test_gen.py` pass
 
 ### Phase 5: Đánh giá
-- [ ] FR-21: Đánh giá F1 trích xuất (`scripts/eval.py`)
-- [ ] FR-22: Đánh giá tỷ lệ phát hiện lỗi hai chế độ
-- [ ] FR-23: Đo thời gian xử lý
+- [x] FR-21: Đánh giá F1 trích xuất (`scripts/eval.py`, `docs/evaluation.md`)
+- [x] FR-22: Đánh giá tỷ lệ phát hiện lỗi hai chế độ
+- [x] FR-23: Đo thời gian xử lý (`test_eval.py` với dữ liệu tính tay TP=7, FP=1, FN=3 pass)
 
 ### Phase 6: OCR + A
-- [ ] FR-04: OCR chứng từ (Tesseract, PaddleOCR, cache OCR)
-- [ ] FR-06: Phương pháp A (regex và rule từ file cấu hình)
+- [x] FR-04: OCR chứng từ (`be/app/ocr/{base,tess,paddle}.py`, `test_ocr.py` pass với mock OCR; thiếu binary Tesseract & wheel PaddleOCR trên Python 3.14)
+- [x] FR-06: Phương pháp A (`be/app/ext/rules_a.json`, `be/app/ext/a.py`, `test_ext_a.py` pass) — chưa chạy thật trên `val` do thiếu OCR binary/wheel
 
 ### Phase 7: C (LLM)
-- [ ] FR-08: Phương pháp C (LLM xuất JSON theo schema, retry, `NOT_IN_OCR`)
+- [x] FR-08: Phương pháp C (`be/app/ext/c.py`, retry N lần, gán bbox, `NOT_IN_OCR`, `test_ext_c.py` pass với LLM mock) — chưa chạy API thật vì thiếu `CK_LLM_*`
 
 ### Phase 8: B (LayoutLMv3)
 - [ ] FR-20: Huấn luyện LayoutLMv3 trên Colab (`scripts/train_b.py`)
@@ -62,7 +62,8 @@
 - [ ] Báo cáo cuối, `docs/ai-usage.md`, rà soát theo rules §20
 
 ## Chặn
-- (Chưa có)
+- P6 (chạy OCR thật & đánh giá A trên `val`): Thiếu binary `tesseract.exe` trên Windows và `paddlepaddle` chưa có wheel cho Python 3.14 — cần cài Tesseract OCR và dùng Python 3.11/3.12 để chạy PaddleOCR thật.
+- P7 (chạy API LLM thật): Chưa cấu hình `CK_LLM_PROVIDER`, `CK_LLM_MODEL`, `CK_LLM_KEY` — cần người dùng chọn provider/model và cấp API key vào `.env`.
 
 ## Kết quả
 - (Chưa chạy đánh giá — sẽ cập nhật từ `evals`)

@@ -1,0 +1,44 @@
+{
+  "invoice": {
+    "date_format": "yyyy-mm-dd",
+    "fields": {
+      "invoice_no": ["invoice no", "inv #", "commercial inv no", "document no"],
+      "issue_date": ["issue date", "date", "dated", "doc date"],
+      "seller": ["seller", "exporter", "from", "vendor"],
+      "buyer": ["buyer", "importer", "to", "customer"],
+      "po_no": ["po no", "purchase order", "order ref", "po ref"],
+      "currency": ["currency code", "iso currency", "currency", "curr"],
+      "total_amount": ["total amount", "grand total", "invoice total", "amount due"]
+    }
+  },
+  "packing_list": {
+    "date_format": "yyyy-mm-dd",
+    "fields": {
+      "packing_list_no": ["packing list no", "pl #", "p/l ref", "list id"],
+      "issue_date": ["issue date", "date", "dated", "doc date"],
+      "invoice_no": ["invoice no", "invoice ref", "inv ref"],
+      "po_no": ["po no", "purchase order", "order ref", "po ref"],
+      "shipper": ["shipper", "exporter", "consignor"],
+      "consignee": ["notify / consignee", "consignee", "receiver"],
+      "total_packages": ["total packages", "no. of pkgs", "packages", "cartons"],
+      "total_qty": ["total quantity", "total qty", "sum qty", "units"],
+      "total_net_wt": ["total net wt", "net weight", "net wt (kg)", "total net"],
+      "total_gross_wt": ["total gross wt", "gross weight", "gross wt (kg)", "total gross"]
+    }
+  },
+  "bill_of_lading": {
+    "date_format": "yyyy-mm-dd",
+    "fields": {
+      "bl_no": ["bill of lading #", "b/l no", "b/l ref", "waybill no"],
+      "issue_date": ["issue date", "date", "dated", "doc date"],
+      "shipper": ["shipper", "exporter", "consignor"],
+      "consignee": ["notify / consignee", "consignee", "receiver"],
+      "port_loading": ["port of loading", "loading port", "origin port", "pol"],
+      "port_discharge": ["port of discharge", "discharge port", "dest port", "pod"],
+      "vessel_voyage": ["vessel / voyage", "vessel", "carrier", "ship / voy"],
+      "goods_desc": ["goods description", "description", "cargo", "commodity"],
+      "total_packages": ["total packages", "no. of pkgs", "packages", "cartons"],
+      "total_gross_wt": ["total gross wt", "gross weight", "gross wt (kg)", "total gross"]
+    }
+  }
+}

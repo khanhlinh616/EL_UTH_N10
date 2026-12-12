@@ -1,0 +1,71 @@
+"""FR-04: PaddleOCR runner."""
+
+import os
+import time
+from typing import Any
+
+from app.core.errors import AppError
+from app.ocr.base import build_ocr_result, clamp_bbox, load_page_images
+
+_PADDLE_INSTANCE: Any = None
+
+
+def _get_paddle():
+    global _PADDLE_INSTANCE
+    if _PADDLE_INSTANCE is not None:
+        return _PADDLE_INSTANCE
+    try:
+        from paddleocr import PaddleOCR
+    except ImportError as exc:
+        raise AppError(503, "OCR_UNAVAILABLE", "PaddleOCR is not installed") from exc
+
+    use_gpu = os.getenv("CK_PADDLE_USE_GPU", "false").lower() == "true"
+    try:
+        _PADDLE_INSTANCE = PaddleOCR(use_angle_cls=True, lang="en", use_gpu=use_gpu, show_log=False)
+    except Exception as exc:
+        raise AppError(503, "OCR_UNAVAILABLE", f"PaddleOCR init failed: {exc}") from exc
+    return _PADDLE_INSTANCE
+
+
+def run_paddle(file_path: str, mime_type: str, dpi: int = 200) -> tuple[dict[str, Any], float]:
+    ocr = _get_paddle()
+    import numpy as np
+
+    t0 = time.perf_counter()
+    try:
+        images = load_page_images(file_path, mime_type, dpi=dpi)
+        pages_out: list[dict[str, Any]] = []
+        for page_idx, img in enumerate(images, start=1):
+            w, h = img.size
+            arr = np.array(img)
+            raw_res = ocr.ocr(arr, cls=True) or []
+            words: list[dict[str, Any]] = []
+            lines = raw_res[0] if raw_res and isinstance(raw_res[0], list) else []
+            for entry in lines:
+                pts, (txt, conf) = entry[0], entry[1]
+                xs = [p[0] for p in pts]
+                ys = [p[1] for p in pts]
+                line_bbox = clamp_bbox([min(xs), min(ys), max(xs), max(ys)], w, h)
+                tokens = (txt or "").strip().split()
+                if not tokens:
+                    continue
+                step_w = (line_bbox[2] - line_bbox[0]) / max(1, len(tokens))
+                for ti, tok in enumerate(tokens):
+                    tx1 = line_bbox[0] + ti * step_w
+                    tx2 = tx1 + step_w
+                    words.append(
+                        {
+                            "text": tok,
+                            "bbox": clamp_bbox([tx1, line_bbox[1], tx2, line_bbox[3]], w, h),
+                            "conf": max(0.0, min(1.0, float(conf))),
+                            "page": page_idx,
+                        }
+                    )
+            pages_out.append({"page": page_idx, "width": w, "height": h, "words": words})
+    except AppError:
+        raise
+    except Exception as exc:
+        raise AppError(500, "OCR_FAILED", f"PaddleOCR failed: {exc}") from exc
+
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    return build_ocr_result(pages_out), elapsed_ms
