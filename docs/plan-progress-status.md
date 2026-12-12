@@ -25,12 +25,12 @@
 - [x] FR-11: Đối chiếu trọng lượng giữa các chứng từ (`be/app/val/wt.py`)
 - [x] FR-12: Kiểm tra nội bộ chứng từ và trường định danh chung (`be/app/val/cons.py`)
 - [x] FR-13: Ghi nhận và tổng hợp lỗi kiểm tra (`be/app/val/issue.py`, `test_val.py` pass)
-- [ ] FR-01: Tạo bộ chứng từ và tải chứng từ lên
-- [ ] FR-02: Xem danh sách và trạng thái bộ chứng từ
-- [ ] FR-03: Chạy xử lý nền và máy trạng thái
-- [ ] FR-14: API xem chứng từ và trường trích xuất
-- [ ] FR-15: API chỉnh sửa trường thủ công
-- [ ] FR-16: API xác nhận hoặc từ chối bộ chứng từ
+- [x] FR-01: Tạo bộ chứng từ và tải chứng từ lên (`be/app/svc/sets.py`, `be/app/api/sets.py`)
+- [x] FR-02: Xem danh sách và trạng thái bộ chứng từ (`GET /api/sets`)
+- [x] FR-03: Chạy xử lý nền và máy trạng thái (`be/app/svc/pipeline.py`, `POST /api/sets/{id}/runs`)
+- [x] FR-14: API xem chứng từ và trường trích xuất (`GET /api/sets/{id}`)
+- [x] FR-15: API chỉnh sửa và khôi phục trường thủ công (`PATCH/POST /api/sets/{id}/fields/{fid}`)
+- [x] FR-16: API xác nhận, từ chối và mở lại bộ (`POST /api/sets/{id}/decision|reopen`) — `test_api_flow.py` + full suite 18 passed
 
 ### Phase 3: FE
 - [ ] FE Danh sách (FR-01, FR-02): Tạo bộ, tải chứng từ, lọc trạng thái
