@@ -58,8 +58,8 @@
 - [x] FR-07: Phương pháp B suy luận + cửa sổ trượt (`be/app/ext/b.py`, `test_ext_b.py` pass) — chờ checkpoint từ Colab
 
 ### Phase 9: So sánh, kết
-- [ ] FR-24: So sánh A, B, C trên cùng tập test và trang chỉ xem
-- [ ] Báo cáo cuối, `docs/ai-usage.md`, rà soát theo rules §20
+- [x] FR-24: `scripts/compare.py`, trang chỉ xem `fe/src/pages/EvalPage.jsx`, `docs/ai-usage.md` — chờ đủ OCR/key/checkpoint để chạy so sánh thật trên `test`
+- [ ] Chạy so sánh thật A, B, C trên cùng tập `test` và hoàn thiện báo cáo kết quả thực nghiệm
 
 ## Chặn
 - P6 (chạy OCR thật & đánh giá A trên `val`): Thiếu binary `tesseract.exe` trên Windows và `paddlepaddle` chưa có wheel cho Python 3.14 — cần cài Tesseract OCR và dùng Python 3.11/3.12 để chạy PaddleOCR thật.
