@@ -77,7 +77,9 @@ def _build_prompt(doc_type: DocType, ocr_text: str) -> str:
     )
 
 
-def _match_in_ocr(val: Any, ocr_data: dict[str, Any]) -> tuple[list[float] | None, float | None, int | None, bool]:
+def _match_in_ocr(
+    val: Any, ocr_data: dict[str, Any]
+) -> tuple[list[float] | None, float | None, int | None, bool]:
     """Find value in OCR words to attach bbox/conf/page, or flag NOT_IN_OCR."""
     if val is None:
         return None, None, None, True
@@ -160,7 +162,9 @@ class LLMExtractor(BaseExtractor):
             except AppError:
                 raise
             except Exception as exc:
-                logger.warning("LLM attempt %d failed: %s; raw=%s", attempt + 1, exc, raw_resp[:200])
+                logger.warning(
+                    "LLM attempt %d failed: %s; raw=%s", attempt + 1, exc, raw_resp[:200]
+                )
                 if attempt == self.max_retries:
                     raise AppError(
                         502,
