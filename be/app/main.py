@@ -10,6 +10,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_session_factory
 from app.core.errors import AppError
 from app.ext.a import RuleExtractor
+from app.ext.b import LayoutLMv3Extractor
 from app.ext.c import LLMExtractor
 from app.models.db import Base
 from app.ocr.paddle import run_paddle
@@ -52,6 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_ocr_runner("tesseract", run_tesseract)
     register_ocr_runner("paddle", run_paddle)
     register_extractor("A", RuleExtractor())
+    register_extractor("B", LayoutLMv3Extractor())
     register_extractor("C", LLMExtractor())
     return app
 
