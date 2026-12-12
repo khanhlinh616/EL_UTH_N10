@@ -42,9 +42,9 @@
 - [x] FR-19: Chia tập train, validation, test (`test_seen` + `test_unseen`), `test_gen.py` pass
 
 ### Phase 5: Đánh giá
-- [ ] FR-21: Đánh giá F1 trích xuất (`scripts/eval.py`)
-- [ ] FR-22: Đánh giá tỷ lệ phát hiện lỗi hai chế độ
-- [ ] FR-23: Đo thời gian xử lý
+- [x] FR-21: Đánh giá F1 trích xuất (`scripts/eval.py`, `docs/evaluation.md`)
+- [x] FR-22: Đánh giá tỷ lệ phát hiện lỗi hai chế độ
+- [x] FR-23: Đo thời gian xử lý (`test_eval.py` với dữ liệu tính tay TP=7, FP=1, FN=3 pass)
 
 ### Phase 6: OCR + A
 - [ ] FR-04: OCR chứng từ (Tesseract, PaddleOCR, cache OCR)
