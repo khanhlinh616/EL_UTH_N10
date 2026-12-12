@@ -20,11 +20,11 @@
 
 ### Phase 2: BE lõi
 - [x] FR-05 (norm): Chuẩn hóa giá trị (ngày, số, trọng lượng, số lượng, tiền tệ, chuỗi) trong `be/app/core/norm.py` (`test_norm.py` pass)
-- [ ] FR-09: Kiểm tra đủ loại chứng từ và trường bắt buộc
-- [ ] FR-10: Đối chiếu số lượng giữa các chứng từ
-- [ ] FR-11: Đối chiếu trọng lượng giữa các chứng từ
-- [ ] FR-12: Kiểm tra nội bộ chứng từ và trường định danh chung
-- [ ] FR-13: Ghi nhận và quản lý lỗi kiểm tra
+- [x] FR-09: Kiểm tra đủ loại chứng từ và trường bắt buộc (`be/app/val/req.py`)
+- [x] FR-10: Đối chiếu số lượng giữa các chứng từ (`be/app/val/qty.py`)
+- [x] FR-11: Đối chiếu trọng lượng giữa các chứng từ (`be/app/val/wt.py`)
+- [x] FR-12: Kiểm tra nội bộ chứng từ và trường định danh chung (`be/app/val/cons.py`)
+- [x] FR-13: Ghi nhận và tổng hợp lỗi kiểm tra (`be/app/val/issue.py`, `test_val.py` pass)
 - [ ] FR-01: Tạo bộ chứng từ và tải chứng từ lên
 - [ ] FR-02: Xem danh sách và trạng thái bộ chứng từ
 - [ ] FR-03: Chạy xử lý nền và máy trạng thái
