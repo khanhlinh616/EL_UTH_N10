@@ -42,9 +42,9 @@
 - [x] FR-19: Chia tập train, validation, test (`test_seen` + `test_unseen`), `test_gen.py` pass
 
 ### Phase 5: Đánh giá
-- [x] FR-21: Đánh giá F1 trích xuất (`scripts/eval.py`, `docs/evaluation.md`)
-- [x] FR-22: Đánh giá tỷ lệ phát hiện lỗi hai chế độ
-- [x] FR-23: Đo thời gian xử lý (`test_eval.py` với dữ liệu tính tay TP=7, FP=1, FN=3 pass)
+- [x] FR-21: Đánh giá F1 trích xuất và các chỉ số bổ sung (`macro_f1`, `doc_exact_match`, `null_rate`, `avg_similarity`) trong `scripts/eval.py`, `docs/evaluation.md`
+- [x] FR-22: Đánh giá tỷ lệ phát hiện lỗi hai chế độ + `err_precision`, `err_recall`, `err_f1`
+- [x] FR-23: Đo thời gian xử lý + `p95_ms`, `docs_per_sec` (`test_eval.py` pass)
 
 ### Phase 6: OCR + A
 - [x] FR-04: OCR chứng từ (`be/app/ocr/{base,tess,paddle}.py`, `test_ocr.py` pass với mock OCR; thiếu binary Tesseract & wheel PaddleOCR trên Python 3.14)

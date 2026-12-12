@@ -25,6 +25,37 @@ def values_match(pred: Any, gt: Any) -> bool:
     return norm_cmp_str(str(pred)) == norm_cmp_str(str(gt))
 
 
+def _levenshtein(a: str, b: str) -> int:
+    if a == b:
+        return 0
+    if not a:
+        return len(b)
+    if not b:
+        return len(a)
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, start=1):
+        curr = [i]
+        for j, cb in enumerate(b, start=1):
+            cost = 0 if ca == cb else 1
+            curr.append(min(curr[-1] + 1, prev[j] + 1, prev[j - 1] + cost))
+        prev = curr
+    return prev[-1]
+
+
+def normalized_similarity(pred: Any, gt: Any) -> float:
+    """1 - normalized Levenshtein distance in [0.0, 1.0]."""
+    if pred is None or gt is None:
+        return 0.0
+    if values_match(pred, gt):
+        return 1.0
+    s_pred = norm_cmp_str(str(pred))
+    s_gt = norm_cmp_str(str(gt))
+    max_len = max(len(s_pred), len(s_gt))
+    if max_len == 0:
+        return 1.0
+    return max(0.0, 1.0 - _levenshtein(s_pred, s_gt) / max_len)
+
+
 def _prf(tp: int, fp: int, fn: int) -> dict[str, float]:
     prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
     rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
@@ -44,6 +75,10 @@ def compute_extraction_f1(records: list[dict[str, Any]]) -> dict[str, Any]:
     """
     tot_tp = tot_fp = tot_fn = 0
     error_docs = 0
+    exact_docs = 0
+    gt_non_null = 0
+    pred_null_on_gt = 0
+    sim_sum = 0.0
     by_field: dict[str, list[int]] = {}
     by_doc_type: dict[str, list[int]] = {}
     by_template: dict[str, list[int]] = {}
@@ -67,13 +102,21 @@ def compute_extraction_f1(records: list[dict[str, Any]]) -> dict[str, Any]:
             pred_fields = rec.get("pred_fields", {})
 
         all_keys = set(gt_fields.keys()) | set(pred_fields.keys())
+        doc_exact = not is_err
         for k in all_keys:
             gt_v = gt_fields.get(k)
             pred_v = pred_fields.get(k)
             tp = fp = fn = 0
+            if gt_v is not None:
+                gt_non_null += 1
+                if pred_v is None:
+                    pred_null_on_gt += 1
+                sim_sum += normalized_similarity(pred_v, gt_v)
             if pred_v is not None and gt_v is not None and values_match(pred_v, gt_v):
                 tp = 1
             else:
+                if pred_v is not None or gt_v is not None:
+                    doc_exact = False
                 if pred_v is not None:
                     fp = 1
                 if gt_v is not None:
@@ -84,10 +127,22 @@ def compute_extraction_f1(records: list[dict[str, Any]]) -> dict[str, Any]:
             _add(by_field, k, tp, fp, fn)
             _add(by_doc_type, dtype, tp, fp, fn)
             _add(by_template, tpl, tp, fp, fn)
+        if doc_exact:
+            exact_docs += 1
 
     overall = _prf(tot_tp, tot_fp, tot_fn)
+    by_field_prf = {k: _prf(*v) for k, v in sorted(by_field.items())}
+    macro_f1 = (
+        sum(v["f1"] for v in by_field_prf.values()) / len(by_field_prf)
+        if by_field_prf
+        else 0.0
+    )
+    overall["macro_f1"] = macro_f1
+    overall["doc_exact_match"] = exact_docs / len(records) if records else 0.0
+    overall["null_rate"] = pred_null_on_gt / gt_non_null if gt_non_null > 0 else 0.0
+    overall["avg_similarity"] = sim_sum / gt_non_null if gt_non_null > 0 else 0.0
     overall["error_docs"] = error_docs
-    overall["by_field"] = {k: _prf(*v) for k, v in sorted(by_field.items())}
+    overall["by_field"] = by_field_prf
     overall["by_doc_type"] = {k: _prf(*v) for k, v in sorted(by_doc_type.items())}
     overall["by_template"] = {k: _prf(*v) for k, v in sorted(by_template.items())}
     return overall
@@ -148,10 +203,18 @@ def evaluate_error_detection(sets_eval: list[dict[str, Any]]) -> dict[str, Any]:
                     by_code[code][0] += 1
             unmatched_issues += max(0, len(issues) - len(matched_idx))
 
+    err_tp = detected
+    err_fp = unmatched_issues
+    err_fn = max(0, total_injected - detected)
+    err_prf = _prf(err_tp, err_fp, err_fn)
+
     return {
         "total_injected": total_injected,
         "detected": detected,
         "detection_rate": (detected / total_injected) if total_injected > 0 else 0.0,
+        "err_precision": err_prf["precision"],
+        "err_recall": err_prf["recall"],
+        "err_f1": err_prf["f1"],
         "by_code": {
             k: {"detected": v[0], "total": v[1], "rate": (v[0] / v[1]) if v[1] > 0 else 0.0}
             for k, v in sorted(by_code.items())
@@ -171,15 +234,22 @@ def summarize_timings(
         return {
             "avg_ms": None,
             "med_ms": None,
+            "p95_ms": None,
             "min_ms": None,
             "max_ms": None,
+            "docs_per_sec": None,
             "warmup_ms": warmup_ms,
         }
+    sorted_t = sorted(doc_times_ms)
+    p95_idx = min(len(sorted_t) - 1, int(0.95 * (len(sorted_t) - 1) + 0.9999))
+    avg = statistics.mean(doc_times_ms)
     return {
-        "avg_ms": statistics.mean(doc_times_ms),
+        "avg_ms": avg,
         "med_ms": statistics.median(doc_times_ms),
+        "p95_ms": sorted_t[p95_idx],
         "min_ms": min(doc_times_ms),
         "max_ms": max(doc_times_ms),
+        "docs_per_sec": (1000.0 / avg) if avg > 0 else None,
         "warmup_ms": warmup_ms,
     }
 
