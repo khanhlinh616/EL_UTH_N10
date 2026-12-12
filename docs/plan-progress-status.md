@@ -33,8 +33,8 @@
 - [x] FR-16: API xác nhận, từ chối và mở lại bộ (`POST /api/sets/{id}/decision|reopen`) — `test_api_flow.py` + full suite 18 passed
 
 ### Phase 3: FE
-- [ ] FE Danh sách (FR-01, FR-02): Tạo bộ, tải chứng từ, lọc trạng thái
-- [ ] FE Chi tiết (FR-03, FR-13, FR-14, FR-15, FR-16): Xem ảnh/PDF + bbox, bảng trường, lỗi, sửa, xác nhận/từ chối
+- [x] FE Danh sách (FR-01, FR-02): Tạo bộ, tải chứng từ, lọc trạng thái (`fe/src/pages/ListPage.jsx`)
+- [x] FE Chi tiết (FR-03, FR-13, FR-14, FR-15, FR-16): Xem ảnh/PDF + bbox, bảng trường, lỗi, sửa, xác nhận/từ chối (`fe/src/pages/DetailPage.jsx`, `scripts/seed.py`, `npm run build` OK)
 
 ### Phase 4: Dữ liệu
 - [ ] FR-17: Sinh bộ chứng từ giả lập kèm ground-truth (`scripts/gen.py`)
