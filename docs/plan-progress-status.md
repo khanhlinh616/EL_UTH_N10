@@ -54,8 +54,8 @@
 - [x] FR-08: Phương pháp C (`be/app/ext/c.py`, retry N lần, gán bbox, `NOT_IN_OCR`, `test_ext_c.py` pass với LLM mock) — chưa chạy API thật vì thiếu `CK_LLM_*`
 
 ### Phase 8: B (LayoutLMv3)
-- [ ] FR-20: Huấn luyện LayoutLMv3 trên Colab (`scripts/train_b.py`)
-- [ ] FR-07: Phương pháp B suy luận trên CPU và cửa sổ trượt
+- [x] FR-20: Viết `scripts/train_b.py` (BIO từ bbox ground-truth, train/val, lưu log) và `docs/training.md` — chờ chạy trên Colab GPU
+- [x] FR-07: Phương pháp B suy luận + cửa sổ trượt (`be/app/ext/b.py`, `test_ext_b.py` pass) — chờ checkpoint từ Colab
 
 ### Phase 9: So sánh, kết
 - [ ] FR-24: So sánh A, B, C trên cùng tập test và trang chỉ xem
@@ -64,6 +64,7 @@
 ## Chặn
 - P6 (chạy OCR thật & đánh giá A trên `val`): Thiếu binary `tesseract.exe` trên Windows và `paddlepaddle` chưa có wheel cho Python 3.14 — cần cài Tesseract OCR và dùng Python 3.11/3.12 để chạy PaddleOCR thật.
 - P7 (chạy API LLM thật): Chưa cấu hình `CK_LLM_PROVIDER`, `CK_LLM_MODEL`, `CK_LLM_KEY` — cần người dùng chọn provider/model và cấp API key vào `.env`.
+- P8 (huấn luyện LayoutLMv3): Máy local không có GPU NVIDIA; cần người dùng chạy `scripts/train_b.py` trên Google Colab (nhánh `p8-train`), lưu checkpoint lên Drive và commit `logs/b_train.json`.
 
 ## Kết quả
 - (Chưa chạy đánh giá — sẽ cập nhật từ `evals`)
