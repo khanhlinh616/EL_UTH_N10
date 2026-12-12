@@ -51,7 +51,7 @@
 - [x] FR-06: Phương pháp A (`be/app/ext/rules_a.json`, `be/app/ext/a.py`, `test_ext_a.py` pass) — chưa chạy thật trên `val` do thiếu OCR binary/wheel
 
 ### Phase 7: C (LLM)
-- [ ] FR-08: Phương pháp C (LLM xuất JSON theo schema, retry, `NOT_IN_OCR`)
+- [x] FR-08: Phương pháp C (`be/app/ext/c.py`, retry N lần, gán bbox, `NOT_IN_OCR`, `test_ext_c.py` pass với LLM mock) — chưa chạy API thật vì thiếu `CK_LLM_*`
 
 ### Phase 8: B (LayoutLMv3)
 - [ ] FR-20: Huấn luyện LayoutLMv3 trên Colab (`scripts/train_b.py`)
@@ -63,6 +63,7 @@
 
 ## Chặn
 - P6 (chạy OCR thật & đánh giá A trên `val`): Thiếu binary `tesseract.exe` trên Windows và `paddlepaddle` chưa có wheel cho Python 3.14 — cần cài Tesseract OCR và dùng Python 3.11/3.12 để chạy PaddleOCR thật.
+- P7 (chạy API LLM thật): Chưa cấu hình `CK_LLM_PROVIDER`, `CK_LLM_MODEL`, `CK_LLM_KEY` — cần người dùng chọn provider/model và cấp API key vào `.env`.
 
 ## Kết quả
 - (Chưa chạy đánh giá — sẽ cập nhật từ `evals`)
