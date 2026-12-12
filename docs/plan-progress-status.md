@@ -19,7 +19,7 @@
 - [x] PL-A / DB: Chốt JSON schema 3 loại chứng từ (`be/app/core/schema.py`), `docs/erd.md`, SQLAlchemy models, Alembic migration (`alembic upgrade head` OK), repositories và `test_repo.py` pass
 
 ### Phase 2: BE lõi
-- [ ] FR-05 (norm): Chuẩn hóa giá trị và hợp đồng đầu ra chung
+- [x] FR-05 (norm): Chuẩn hóa giá trị (ngày, số, trọng lượng, số lượng, tiền tệ, chuỗi) trong `be/app/core/norm.py` (`test_norm.py` pass)
 - [ ] FR-09: Kiểm tra đủ loại chứng từ và trường bắt buộc
 - [ ] FR-10: Đối chiếu số lượng giữa các chứng từ
 - [ ] FR-11: Đối chiếu trọng lượng giữa các chứng từ
