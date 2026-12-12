@@ -1,0 +1,83 @@
+<p align="center"><img src="docs/assets/logo.svg" alt="CK15 logo" width="150"></p>
+
+# Hệ thống trích xuất trường và kiểm tra chéo bộ chứng từ logistics số
+
+Hóa đơn, packing list, vận đơn.
+
+[![Architecture](https://img.shields.io/badge/Architecture-Modular%20Monolith-blue.svg)](#)
+[![Backend](https://img.shields.io/badge/Backend-Python%203.14%20%7C%20FastAPI-brightgreen.svg)](#)
+[![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20Vite-61dafb.svg)](#)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](#)
+
+## 1. Giới thiệu
+
+CK15 tự động hóa việc trích xuất trường theo schema từ bộ chứng từ logistics giả lập/ẩn danh, áp dụng quy tắc kiểm tra bắt buộc và đối chiếu số lượng, trọng lượng giữa các chứng từ, đồng thời hỗ trợ người dùng xem, sửa và xác nhận kết quả trên giao diện web.
+
+Ba phương pháp trích xuất được triển khai và so sánh trên cùng tập dữ liệu và chỉ số (F1 trích xuất, tỷ lệ phát hiện lỗi, thời gian xử lý):
+- **A**: Tesseract + regex và rule (baseline).
+- **B**: PaddleOCR + LayoutLMv3 fine-tune.
+- **C**: PaddleOCR + LLM API xuất JSON theo schema.
+
+## 2. Cấu trúc thư mục
+
+```text
+EL_N10/
+├── be/
+│   ├── app/        # api, svc, repo, models, ocr, ext, val, core
+│   ├── tests/      # unit & integration tests (pytest)
+│   └── alembic/    # database migrations
+├── fe/
+│   └── src/        # pages, comps, api.js
+├── scripts/        # sinh dữ liệu, huấn luyện, đánh giá
+├── docs/           # tài liệu dự án và assets/logo.svg
+├── data/           # dữ liệu cục bộ (gitignore)
+├── logs/           # log huấn luyện / thực thi
+├── .env.example
+└── README.md
+```
+
+## 3. Yêu cầu môi trường
+
+- Python 3.14+ (venv)
+- Node.js 26+ / npm 11+
+- Tesseract OCR / PaddleOCR (tùy phương pháp, cấu hình theo phần cứng)
+
+## 4. Cài đặt và biến môi trường
+
+```bash
+cp .env.example .env
+```
+
+| Biến | Nơi dùng | Mô tả |
+|---|---|---|
+| `CK_DB_URL` | Backend | Chuỗi kết nối SQLite (`sqlite:///./data/ck15.db`) |
+| `CK_DATA_DIR` | Backend / Scripts | Thư mục lưu tệp tải lên và dữ liệu sinh |
+| `CK_MAX_FILE_MB` | Backend | Giới hạn dung lượng tệp tải lên (MB) |
+| `CK_MAX_PAGES` | Backend | Giới hạn số trang PDF |
+| `CK_OCR_DPI` | OCR | Độ phân giải render PDF sang ảnh |
+| `CK_TESSERACT_CMD` | OCR | Đường dẫn lệnh `tesseract` |
+| `CK_PADDLE_USE_GPU` | OCR | Bật/tắt GPU cho PaddleOCR |
+| `CK_MODEL_B_DIR` | Extractor B | Thư mục checkpoint LayoutLMv3 |
+| `CK_LLM_PROVIDER` | Extractor C | Nhà cung cấp LLM API |
+| `CK_LLM_MODEL` | Extractor C | Tên mô hình LLM |
+| `CK_LLM_KEY` | Extractor C | Khóa API LLM (không commit) |
+| `CK_LLM_TEMPERATURE` | Extractor C | Nhiệt độ sinh (mặc định `0.0`) |
+| `CK_LLM_MAX_RETRIES` | Extractor C | Số lần thử lại khi JSON lỗi |
+| `CK_LLM_TIMEOUT_SEC` | Extractor C | Timeout gọi API (giây) |
+
+## 5. Khởi chạy và kiểm thử
+
+```bash
+# Cài đặt môi trường dev Python (Windows)
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r be/requirements-dev.txt
+
+# Kiểm tra lint và test
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\pytest.exe
+```
+
+## 6. Git và đóng góp
+
+- Nhánh làm việc theo phase: `p<N>-<slug>` tách từ `main`.
+- Commit theo Conventional Commits: `<type>(<fr|p>): <động từ> <việc>`.

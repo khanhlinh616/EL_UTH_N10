@@ -1,0 +1,68 @@
+# Tiến độ dự án CK15
+
+## HW
+- **Máy dev chính (local)**:
+  - OS: Microsoft Windows NT 10.0.26100.0 (Windows 11)
+  - CPU: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz (4 nhân vật lý, 8 luồng)
+  - RAM: 16 GB (16,844,550,144 bytes)
+  - Disk C trống: ~375.5 GB (403,146,911,744 bytes)
+  - GPU: Không có NVIDIA GPU / không có `nvidia-smi` (chỉ CPU)
+  - Python: 3.14.7 | Node: v26.13.0 | npm: 11.20.0
+- **Máy P8 (Colab / i3)**: chưa chạy
+
+## Tiến độ
+
+### Phase 0: Chuẩn bị
+- [x] P0: Kiểm tra phần cứng, xác minh ctv repo (`khanhlinh616`), cấu trúc thư mục, `.gitignore`, `.env.example`, `README.md`, `venv`, `ruff`, `pytest`
+
+### Phase 1: DB (PL A)
+- [ ] PL-A / DB: Chốt JSON schema 3 loại chứng từ, `docs/erd.md`, models, migration, repo
+
+### Phase 2: BE lõi
+- [ ] FR-05 (norm): Chuẩn hóa giá trị và hợp đồng đầu ra chung
+- [ ] FR-09: Kiểm tra đủ loại chứng từ và trường bắt buộc
+- [ ] FR-10: Đối chiếu số lượng giữa các chứng từ
+- [ ] FR-11: Đối chiếu trọng lượng giữa các chứng từ
+- [ ] FR-12: Kiểm tra nội bộ chứng từ và trường định danh chung
+- [ ] FR-13: Ghi nhận và quản lý lỗi kiểm tra
+- [ ] FR-01: Tạo bộ chứng từ và tải chứng từ lên
+- [ ] FR-02: Xem danh sách và trạng thái bộ chứng từ
+- [ ] FR-03: Chạy xử lý nền và máy trạng thái
+- [ ] FR-14: API xem chứng từ và trường trích xuất
+- [ ] FR-15: API chỉnh sửa trường thủ công
+- [ ] FR-16: API xác nhận hoặc từ chối bộ chứng từ
+
+### Phase 3: FE
+- [ ] FE Danh sách (FR-01, FR-02): Tạo bộ, tải chứng từ, lọc trạng thái
+- [ ] FE Chi tiết (FR-03, FR-13, FR-14, FR-15, FR-16): Xem ảnh/PDF + bbox, bảng trường, lỗi, sửa, xác nhận/từ chối
+
+### Phase 4: Dữ liệu
+- [ ] FR-17: Sinh bộ chứng từ giả lập kèm ground-truth (`scripts/gen.py`)
+- [ ] FR-18: Chèn lỗi có nhãn vào bộ chứng từ
+- [ ] FR-19: Chia tập train, validation, test
+
+### Phase 5: Đánh giá
+- [ ] FR-21: Đánh giá F1 trích xuất (`scripts/eval.py`)
+- [ ] FR-22: Đánh giá tỷ lệ phát hiện lỗi hai chế độ
+- [ ] FR-23: Đo thời gian xử lý
+
+### Phase 6: OCR + A
+- [ ] FR-04: OCR chứng từ (Tesseract, PaddleOCR, cache OCR)
+- [ ] FR-06: Phương pháp A (regex và rule từ file cấu hình)
+
+### Phase 7: C (LLM)
+- [ ] FR-08: Phương pháp C (LLM xuất JSON theo schema, retry, `NOT_IN_OCR`)
+
+### Phase 8: B (LayoutLMv3)
+- [ ] FR-20: Huấn luyện LayoutLMv3 trên Colab (`scripts/train_b.py`)
+- [ ] FR-07: Phương pháp B suy luận trên CPU và cửa sổ trượt
+
+### Phase 9: So sánh, kết
+- [ ] FR-24: So sánh A, B, C trên cùng tập test và trang chỉ xem
+- [ ] Báo cáo cuối, `docs/ai-usage.md`, rà soát theo rules §20
+
+## Chặn
+- (Chưa có)
+
+## Kết quả
+- (Chưa chạy đánh giá — sẽ cập nhật từ `evals`)
