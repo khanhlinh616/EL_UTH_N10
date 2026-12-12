@@ -37,9 +37,9 @@
 - [x] FE Chi tiết (FR-03, FR-13, FR-14, FR-15, FR-16): Xem ảnh/PDF + bbox, bảng trường, lỗi, sửa, xác nhận/từ chối (`fe/src/pages/DetailPage.jsx`, `scripts/seed.py`, `npm run build` OK)
 
 ### Phase 4: Dữ liệu
-- [ ] FR-17: Sinh bộ chứng từ giả lập kèm ground-truth (`scripts/gen.py`)
-- [ ] FR-18: Chèn lỗi có nhãn vào bộ chứng từ
-- [ ] FR-19: Chia tập train, validation, test
+- [x] FR-17: Sinh bộ chứng từ giả lập kèm ground-truth, bbox, nhiễu (`scripts/gen.py`)
+- [x] FR-18: Chèn lỗi có nhãn vào bộ chứng từ và render lại ảnh
+- [x] FR-19: Chia tập train, validation, test (`test_seen` + `test_unseen`), `test_gen.py` pass
 
 ### Phase 5: Đánh giá
 - [ ] FR-21: Đánh giá F1 trích xuất (`scripts/eval.py`)
