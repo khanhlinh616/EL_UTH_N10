@@ -40,7 +40,9 @@ def check_weights(
                         "row_idx": None,
                         "val_left": str(net_tot),
                         "val_right": str(gross_tot),
-                        "message": f"Net weight ({net_tot} kg) exceeds gross weight ({gross_tot} kg)",
+                        "message": (
+                            f"Net weight ({net_tot} kg) exceeds gross weight ({gross_tot} kg)"
+                        ),
                     }
                 )
 
