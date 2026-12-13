@@ -23,6 +23,7 @@ from eval import (
     evaluate_error_detection,
     save_eval_to_db,
     summarize_timings,
+    write_eval_table_to_markdown,
 )
 
 
@@ -204,6 +205,7 @@ def main() -> None:
         methods_filter=args.methods,
         with_a_paddle=args.with_a_paddle,
     )
+    write_eval_table_to_markdown(rows)
     for r in rows:
         print(r["method"], r["ocr_engine"], r["status"], r.get("f1"), r.get("note") or "")
 

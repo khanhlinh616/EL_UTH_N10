@@ -264,3 +264,40 @@ def save_eval_to_db(db_url: str, **kwargs) -> int:
         return rec.id
     finally:
         session.close()
+
+
+def write_eval_table_to_markdown(
+    rows: list[dict[str, Any]],
+    md_path: Path = Path("docs/evaluation.md"),
+) -> None:
+    """Write or update the comparison table block in docs/evaluation.md."""
+    header = (
+        "| Phương pháp | OCR | Tập | F1 | Precision | Recall | "
+        "Phát hiện lỗi | TB (ms) | Trạng thái |\n"
+        "|---|---|---|---:|---:|---:|---:|---:|---|"
+    )
+    lines = ["<!-- EVAL_TABLE_START -->", header]
+    for r in rows:
+        f1 = f"{r['f1']:.3f}" if r.get("f1") is not None else "-"
+        prec = f"{r['precision']:.3f}" if r.get("precision") is not None else "-"
+        rec = f"{r['recall']:.3f}" if r.get("recall") is not None else "-"
+        det = f"{r['err_det_rate'] * 100:.1f}%" if r.get("err_det_rate") is not None else "-"
+        avg_ms = f"{r['avg_ms']:.1f}" if r.get("avg_ms") is not None else "-"
+        status = "Đã chạy" if r.get("status") == "done" else f"Không chạy: {r.get('note') or ''}"
+        lines.append(
+            f"| {r['method']} | {r['ocr_engine']} | {r['split']} | "
+            f"{f1} | {prec} | {rec} | {det} | {avg_ms} | {status} |"
+        )
+    lines.append("<!-- EVAL_TABLE_END -->")
+    block = "\n".join(lines)
+
+    existing = md_path.read_text(encoding="utf-8") if md_path.exists() else ""
+    start_tag = "<!-- EVAL_TABLE_START -->"
+    end_tag = "<!-- EVAL_TABLE_END -->"
+    if start_tag in existing and end_tag in existing:
+        before = existing.split(start_tag, 1)[0].rstrip()
+        after = existing.split(end_tag, 1)[1].lstrip()
+        updated = f"{before}\n{block}\n{after}".rstrip() + "\n"
+    else:
+        updated = existing.rstrip() + f"\n\n## Bảng so sánh phương pháp\n\n{block}\n"
+    md_path.write_text(updated, encoding="utf-8")

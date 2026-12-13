@@ -4,7 +4,6 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.evals import router as evals_router
 from app.api.sets import router as sets_router
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_session_factory
@@ -48,7 +47,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(sets_router)
-    app.include_router(evals_router)
 
     register_ocr_runner("tesseract", run_tesseract)
     register_ocr_runner("paddle", run_paddle)

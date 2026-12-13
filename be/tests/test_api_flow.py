@@ -158,6 +158,7 @@ def test_full_pipeline_review_edit_confirm_reopen_and_openapi(client):
     c, _ = client
     assert c.get("/openapi.json").status_code == 200
     assert c.get("/api/health").json() == {"status": "ok"}
+    assert c.get("/api/evals").status_code == 404
 
     sid = c.post("/api/sets", json={"name": "Lot-Flow"}).json()["id"]
     png = _png_bytes()

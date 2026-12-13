@@ -10,6 +10,7 @@ from eval import (
     evaluate_error_detection,
     normalized_similarity,
     summarize_timings,
+    write_eval_table_to_markdown,
 )
 
 
@@ -146,3 +147,26 @@ def test_fr23_timing_summary_excludes_warmup():
     assert stats["max_ms"] == 100.0
     assert stats["docs_per_sec"] == 25.0
     assert stats["warmup_ms"] == 500.0
+
+
+def test_eval_writes_markdown_table(tmp_path: Path):
+    md = tmp_path / "evaluation.md"
+    md.write_text("# Eval\n\n## Kết quả\n", encoding="utf-8")
+    rows = [
+        {
+            "method": "A",
+            "ocr_engine": "tesseract",
+            "split": "test",
+            "f1": 0.85,
+            "precision": 0.9,
+            "recall": 0.8,
+            "err_det_rate": 0.75,
+            "avg_ms": 120.5,
+            "status": "done",
+            "note": None,
+        }
+    ]
+    write_eval_table_to_markdown(rows, md)
+    text = md.read_text(encoding="utf-8")
+    assert "| A | tesseract | test | 0.850 |" in text
+    assert "<!-- EVAL_TABLE_START -->" in text
