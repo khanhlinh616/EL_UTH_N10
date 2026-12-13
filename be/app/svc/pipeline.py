@@ -72,32 +72,28 @@ def start_run(
     run_repo = RunRepo(db)
     doc_set = set_repo.get(set_id)
     if not doc_set:
-        raise AppError(404, "SET_NOT_FOUND", f"Document set {set_id} not found")
+        raise AppError("SET_NOT_FOUND", detail=f"set_id={set_id}")
 
     if doc_set.status == SetStatus.RUNNING.value:
-        raise AppError(409, "ALREADY_RUNNING", "Set is already processing")
+        raise AppError("ALREADY_RUNNING")
     if doc_set.status == SetStatus.CONFIRMED.value:
-        raise AppError(409, "SET_CONFIRMED", "Confirmed set cannot be re-processed")
+        raise AppError("SET_CONFIRMED")
     if doc_set.status not in (
         SetStatus.NEW.value,
         SetStatus.ERROR.value,
         SetStatus.REVIEW.value,
         SetStatus.REJECTED.value,
     ):
-        raise AppError(409, "INVALID_STATE", f"Cannot run from status '{doc_set.status}'")
+        raise AppError("INVALID_STATE", detail=f"status={doc_set.status}")
 
     if not doc_set.docs:
-        raise AppError(400, "NO_DOCS", "Set has no documents to process")
+        raise AppError("NO_DOCS")
 
     latest_run = run_repo.get_latest_run(set_id)
     if latest_run and not overwrite_manual:
         has_manual = any(f.source == "manual" for f in run_repo.get_fields(latest_run.id))
         if has_manual:
-            raise AppError(
-                409,
-                "MANUAL_EDITS_EXIST",
-                "Manual edits exist; confirm overwrite_manual=true to re-run",
-            )
+            raise AppError("MANUAL_EDITS_EXIST")
 
     engine_name = ocr_engine or _default_ocr_engine(method)
     set_repo.set_status(doc_set, SetStatus.RUNNING.value, err_step=None, err_msg=None)
@@ -121,13 +117,13 @@ def execute_run(
     t0 = time.perf_counter()
     run = db.get(Run, run_id)
     if not run:
-        raise AppError(404, "RUN_NOT_FOUND", f"Run {run_id} not found")
+        raise AppError("RUN_NOT_FOUND", detail=f"run_id={run_id}")
 
     set_repo = SetRepo(db)
     run_repo = RunRepo(db)
     doc_set = set_repo.get(run.set_id)
     if not doc_set:
-        raise AppError(404, "SET_NOT_FOUND", f"Document set {run.set_id} not found")
+        raise AppError("SET_NOT_FOUND", detail=f"set_id={run.set_id}")
 
     ocr_runner = _OCR_RUNNERS.get(run.ocr_engine)
     extractor = _EXTRACTORS.get(run.method)
@@ -151,28 +147,25 @@ def execute_run(
                 else:
                     if ocr_runner is None:
                         raise AppError(
-                            503,
-                            "OCR_UNAVAILABLE",
-                            f"OCR engine '{run.ocr_engine}' is not available",
+                            "OCR_ENGINE_MISSING",
+                            detail=f"OCR engine '{run.ocr_engine}' not registered",
+                            engine=run.ocr_engine,
+                            method=run.method,
+                            alt="bộ OCR khác",
                         )
                     t_ocr = time.perf_counter()
                     ocr_data, _ = ocr_runner(doc.file_path, doc.mime_type, ocr_dpi)
                     elapsed_ocr = (time.perf_counter() - t_ocr) * 1000.0
                     if not (ocr_data.get("text") or "").strip():
-                        raise AppError(
-                            422,
-                            "OCR_EMPTY",
-                            f"No text recognized for {doc.orig_name}",
-                        )
+                        raise AppError("NO_TEXT", name=doc.orig_name, page=1)
                     total_ocr_ms += elapsed_ocr
                     set_repo.save_ocr(doc, run.ocr_engine, ocr_data, elapsed_ocr)
 
             # 2. Extraction step
             if extractor is None:
                 raise AppError(
-                    503,
-                    "EXTRACTOR_UNAVAILABLE",
-                    f"Extractor for method '{run.method}' is not available",
+                    "NO_CKPT" if run.method == "B" else "PIPELINE_ERROR",
+                    detail=f"Extractor for method '{run.method}' not registered",
                 )
             t_ext = time.perf_counter()
             extracted: ExtractedDoc = extractor.extract(DocType(doc.doc_type), ocr_data, None)
@@ -221,13 +214,16 @@ def execute_run(
         return run
 
     except AppError as exc:
-        step = "ocr" if "OCR" in exc.code else "extract"
+        step = "ocr" if exc.code in ("OCR_ENGINE_MISSING", "OCR_FAILED", "NO_TEXT") else "extract"
         run_repo.fail_run(run, step, exc.message)
         set_repo.set_status(doc_set, SetStatus.ERROR.value, err_step=step, err_msg=exc.message)
         db.commit()
         return run
     except Exception as exc:
-        run_repo.fail_run(run, "pipeline", str(exc))
-        set_repo.set_status(doc_set, SetStatus.ERROR.value, err_step="pipeline", err_msg=str(exc))
+        err = AppError("PIPELINE_ERROR", detail=str(exc))
+        run_repo.fail_run(run, "pipeline", err.message)
+        set_repo.set_status(
+            doc_set, SetStatus.ERROR.value, err_step="pipeline", err_msg=err.message
+        )
         db.commit()
         return run

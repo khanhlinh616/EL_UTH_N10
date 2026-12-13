@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   decideSet,
   editField,
+  getCapabilities,
   getDocFileUrl,
   getSetDetail,
   reopenSet,
@@ -21,7 +22,8 @@ export default function DetailPage({ setId, onBack }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [actionErr, setActionErr] = useState("");
+  const [actionErr, setActionErr] = useState(null);
+  const [caps, setCaps] = useState(null);
 
   const [activeDocId, setActiveDocId] = useState(null);
   const [selectedFieldId, setSelectedFieldId] = useState(null);
@@ -52,6 +54,7 @@ export default function DetailPage({ setId, onBack }) {
 
   useEffect(() => {
     loadDetail();
+    getCapabilities().then(setCaps).catch(() => {});
   }, [setId]);
 
   useEffect(() => {
@@ -61,72 +64,72 @@ export default function DetailPage({ setId, onBack }) {
   }, [detail?.status]);
 
   async function handleRun(overwriteManual = false) {
-    setActionErr("");
+    setActionErr(null);
     setRunning(true);
     try {
       await startRun(setId, { method, ocrEngine, overwriteManual });
       await loadDetail();
     } catch (e) {
-      if (e.message.includes("overwrite_manual=true") && window.confirm("Đã có chỉnh sửa thủ công. Chạy lại sẽ ghi đè. Tiếp tục?")) {
+      if (e.code === "MANUAL_EDITS_EXIST" && window.confirm("Đã có chỉnh sửa thủ công. Chạy lại sẽ ghi đè. Tiếp tục?")) {
         await handleRun(true);
         return;
       }
-      setActionErr(e.message);
+      setActionErr({ message: e.message, fix: e.fix || "" });
     } finally {
       setRunning(false);
     }
   }
 
   async function handleSaveField(fieldId) {
-    setActionErr("");
+    setActionErr(null);
     try {
       await editField(setId, fieldId, editVal);
       setEditingFieldId(null);
       await loadDetail();
     } catch (e) {
-      setActionErr(e.message);
+      setActionErr({ message: e.message, fix: e.fix || "" });
     }
   }
 
   async function handleRestore(fieldId) {
-    setActionErr("");
+    setActionErr(null);
     try {
       await restoreField(setId, fieldId);
       await loadDetail();
     } catch (e) {
-      setActionErr(e.message);
+      setActionErr({ message: e.message, fix: e.fix || "" });
     }
   }
 
   async function handleItemQtyChange(item, key, val) {
-    setActionErr("");
+    setActionErr(null);
     try {
       const nextData = { ...item.data_cur, [key]: val === "" ? null : Number(val) };
       await updateItem(setId, item.id, nextData);
       await loadDetail();
     } catch (e) {
-      setActionErr(e.message);
+      setActionErr({ message: e.message, fix: e.fix || "" });
     }
   }
 
   async function handleDecision(decision) {
-    setActionErr("");
+    setActionErr(null);
     try {
       await decideSet(setId, decision, decisionNote);
       setDecisionNote("");
       await loadDetail();
     } catch (e) {
-      setActionErr(e.message);
+      setActionErr({ message: e.message, fix: e.fix || "" });
     }
   }
 
   async function handleReopen() {
-    setActionErr("");
+    setActionErr(null);
     try {
       await reopenSet(setId);
       await loadDetail();
     } catch (e) {
-      setActionErr(e.message);
+      setActionErr({ message: e.message, fix: e.fix || "" });
     }
   }
 
@@ -153,6 +156,14 @@ export default function DetailPage({ setId, onBack }) {
 
   const docSize = activeDoc?.page_sizes?.[0] || { w: 800, h: 1000 };
   const bbox = selectedField?.bbox;
+  const methodCap = caps?.methods?.[method];
+  const ocrCap = caps?.ocr?.[ocrEngine];
+  const runBlockedReason =
+    methodCap && !methodCap.available
+      ? methodCap
+      : ocrCap && !ocrCap.available
+        ? ocrCap
+        : null;
 
   return (
     <div>
@@ -184,7 +195,12 @@ export default function DetailPage({ setId, onBack }) {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={running || detail.status === "running" || detail.status === "confirmed"}
+            disabled={
+              running ||
+              detail.status === "running" ||
+              detail.status === "confirmed" ||
+              Boolean(runBlockedReason)
+            }
             onClick={() => handleRun(false)}
           >
             {detail.status === "running" ? "Đang xử lý..." : "Xử lý"}
@@ -192,7 +208,23 @@ export default function DetailPage({ setId, onBack }) {
         </div>
       </div>
 
-      {actionErr && <div className="alert-error">{actionErr}</div>}
+      {runBlockedReason && (
+        <div className="alert-error">
+          <div><strong>{runBlockedReason.message}</strong></div>
+          {runBlockedReason.fix && (
+            <div style={{ fontSize: "0.86rem" }}>Cách xử lý: {runBlockedReason.fix}</div>
+          )}
+        </div>
+      )}
+
+      {actionErr && (
+        <div className="alert-error">
+          <div><strong>{actionErr.message}</strong></div>
+          {actionErr.fix && (
+            <div style={{ fontSize: "0.86rem" }}>Cách xử lý: {actionErr.fix}</div>
+          )}
+        </div>
+      )}
 
       {detail.latest_run && (
         <div className="card" style={{ fontSize: "0.88rem", color: "var(--c-muted)" }}>

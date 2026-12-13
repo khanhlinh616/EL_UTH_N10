@@ -139,20 +139,12 @@ class LayoutLMv3Extractor(BaseExtractor):
             return
         ckpt_dir = self._resolve_ckpt_dir()
         if not ckpt_dir.exists() or not any(ckpt_dir.iterdir()):
-            raise AppError(
-                503,
-                "MODEL_B_MISSING",
-                "chưa có mô hình cho phương pháp B",
-            )
+            raise AppError("NO_CKPT", detail=f"Missing ckpt dir: {ckpt_dir}")
         try:
             import torch
             from transformers import AutoModelForTokenClassification, AutoProcessor
         except ImportError as exc:
-            raise AppError(
-                503,
-                "MODEL_B_UNAVAILABLE",
-                f"transformers/torch not installed: {exc}",
-            ) from exc
+            raise AppError("NO_CKPT", detail=f"transformers/torch missing: {exc}") from exc
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self._processor = AutoProcessor.from_pretrained(str(ckpt_dir), apply_ocr=False)

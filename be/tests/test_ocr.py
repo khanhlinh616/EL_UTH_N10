@@ -50,5 +50,5 @@ def test_paddle_unavailable_raises_clear_error(tmp_path: Path):
         with patch.dict("sys.modules", {"paddleocr": None}):
             with pytest.raises(AppError) as exc_info:
                 paddle_mod.run_paddle(str(pdf), "application/pdf")
-    assert exc_info.value.code == "OCR_UNAVAILABLE"
+    assert exc_info.value.code == "OCR_ENGINE_MISSING"
     assert "PaddleOCR" in exc_info.value.message

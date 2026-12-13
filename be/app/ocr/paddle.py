@@ -17,13 +17,25 @@ def _get_paddle():
     try:
         from paddleocr import PaddleOCR
     except ImportError as exc:
-        raise AppError(503, "OCR_UNAVAILABLE", "PaddleOCR is not installed") from exc
+        raise AppError(
+            "OCR_ENGINE_MISSING",
+            detail=f"PaddleOCR import failed: {exc}",
+            engine="PaddleOCR",
+            method="B/C",
+            alt="Tesseract",
+        ) from exc
 
     use_gpu = os.getenv("CK_PADDLE_USE_GPU", "false").lower() == "true"
     try:
         _PADDLE_INSTANCE = PaddleOCR(use_angle_cls=True, lang="en", use_gpu=use_gpu, show_log=False)
     except Exception as exc:
-        raise AppError(503, "OCR_UNAVAILABLE", f"PaddleOCR init failed: {exc}") from exc
+        raise AppError(
+            "OCR_ENGINE_MISSING",
+            detail=f"PaddleOCR init failed: {exc}",
+            engine="PaddleOCR",
+            method="B/C",
+            alt="Tesseract",
+        ) from exc
     return _PADDLE_INSTANCE
 
 
@@ -65,7 +77,7 @@ def run_paddle(file_path: str, mime_type: str, dpi: int = 200) -> tuple[dict[str
     except AppError:
         raise
     except Exception as exc:
-        raise AppError(500, "OCR_FAILED", f"PaddleOCR failed: {exc}") from exc
+        raise AppError("OCR_FAILED", detail=f"PaddleOCR failed: {exc}", name=file_path) from exc
 
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     return build_ocr_result(pages_out), elapsed_ms

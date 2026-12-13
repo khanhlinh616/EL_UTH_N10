@@ -24,7 +24,7 @@ def _default_llm_caller(prompt: str, model: str, temperature: float, timeout_sec
     api_key = os.getenv("CK_LLM_KEY", "").strip()
     provider = os.getenv("CK_LLM_PROVIDER", "openai").strip().lower()
     if not api_key:
-        raise AppError(503, "LLM_NOT_CONFIGURED", "CK_LLM_KEY is not configured")
+        raise AppError("LLM_KEY_MISSING", detail="CK_LLM_KEY env var is empty")
 
     if provider in ("openai", "openai_compat"):
         base_url = os.getenv("CK_LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
@@ -61,7 +61,11 @@ def _default_llm_caller(prompt: str, model: str, temperature: float, timeout_sec
         resp.raise_for_status()
         return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
 
-    raise AppError(400, "UNSUPPORTED_PROVIDER", f"Unsupported CK_LLM_PROVIDER: {provider}")
+    raise AppError(
+        "LLM_EXTRACT_FAILED",
+        detail=f"Unsupported CK_LLM_PROVIDER: {provider}",
+        name="LLM",
+    )
 
 
 def _build_prompt(doc_type: DocType, ocr_text: str) -> str:
@@ -167,9 +171,9 @@ class LLMExtractor(BaseExtractor):
                 )
                 if attempt == self.max_retries:
                     raise AppError(
-                        502,
                         "LLM_EXTRACT_FAILED",
-                        f"LLM failed after {self.max_retries + 1} attempts: {exc}",
+                        detail=f"LLM failed after {self.max_retries + 1} attempts: {exc}",
+                        name=doc_type.value,
                     ) from exc
 
         assert parsed is not None

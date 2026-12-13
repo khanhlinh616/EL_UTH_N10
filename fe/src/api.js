@@ -4,15 +4,26 @@ async function request(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, options);
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
+    let fix = "";
+    let code = "";
     try {
       const err = await res.json();
       msg = err.message || err.detail || msg;
+      fix = err.fix || "";
+      code = err.code || "";
     } catch {
       // ignore non-JSON error
     }
-    throw new Error(msg);
+    const error = new Error(msg);
+    error.fix = fix;
+    error.code = code;
+    throw error;
   }
   return res.json();
+}
+
+export function getCapabilities() {
+  return request("/capabilities");
 }
 
 export function listSets(status = "") {

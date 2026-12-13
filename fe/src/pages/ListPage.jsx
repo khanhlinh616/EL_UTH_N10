@@ -17,7 +17,7 @@ export default function ListPage({ onSelectSet }) {
   const [newName, setNewName] = useState("");
   const [uploads, setUploads] = useState([{ docType: "invoice", file: null }]);
   const [creating, setCreating] = useState(false);
-  const [createErr, setCreateErr] = useState("");
+  const [createErr, setCreateErr] = useState(null);
 
   async function fetchSets(statusVal = filter) {
     setLoading(true);
@@ -45,10 +45,10 @@ export default function ListPage({ onSelectSet }) {
 
   async function handleCreate(e) {
     e.preventDefault();
-    setCreateErr("");
+    setCreateErr(null);
     const chosen = uploads.filter((u) => u.file);
     if (chosen.length === 0) {
-      setCreateErr("Vui lòng chọn ít nhất 1 tệp chứng từ.");
+      setCreateErr({ message: "Chưa chọn tệp chứng từ.", fix: "Chọn ít nhất 1 file PDF, PNG hoặc JPG." });
       return;
     }
     setCreating(true);
@@ -62,7 +62,7 @@ export default function ListPage({ onSelectSet }) {
       await fetchSets(filter);
       onSelectSet(created.id);
     } catch (err) {
-      setCreateErr(err.message);
+      setCreateErr({ message: err.message, fix: err.fix || "" });
     } finally {
       setCreating(false);
     }
@@ -72,7 +72,12 @@ export default function ListPage({ onSelectSet }) {
     <div>
       <div className="card">
         <h3>Tạo bộ chứng từ mới</h3>
-        {createErr && <div className="alert-error">{createErr}</div>}
+        {createErr && (
+          <div className="alert-error">
+            <div><strong>{createErr.message}</strong></div>
+            {createErr.fix && <div style={{ fontSize: "0.86rem" }}>Cách xử lý: {createErr.fix}</div>}
+          </div>
+        )}
         <form onSubmit={handleCreate}>
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
             <input

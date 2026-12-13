@@ -16,8 +16,8 @@ def test_missing_checkpoint_raises_clear_error(tmp_path: Path):
     ext = LayoutLMv3Extractor(model_dir=tmp_path / "missing_ckpt")
     with pytest.raises(AppError) as exc_info:
         ext.extract(DocType.INVOICE, {"pages": [], "text": ""})
-    assert exc_info.value.code == "MODEL_B_MISSING"
-    assert "phương pháp B" in exc_info.value.message
+    assert exc_info.value.code == "NO_CKPT"
+    assert "Phương pháp B" in exc_info.value.message
 
 
 def test_sliding_window_covers_all_words():

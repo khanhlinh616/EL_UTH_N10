@@ -10,7 +10,7 @@ from pypdf import PdfReader
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.core.errors import AppError
+from app.core.errors import DOC_TYPE_LABELS, AppError
 from app.core.schema import DocType, SetStatus
 from app.models.db import Doc, DocSet
 from app.repo.sets import SetRepo
@@ -23,31 +23,30 @@ _EXT_MAP = {
 
 
 def _detect_and_validate_file(
-    content: bytes, settings: Settings
+    content: bytes, orig_name: str, settings: Settings
 ) -> tuple[str, int, list[dict]]:
     max_bytes = settings.max_file_mb * 1024 * 1024
     if len(content) == 0:
-        raise AppError(400, "EMPTY_FILE", "Uploaded file is empty")
+        raise AppError("EMPTY_FILE", name=orig_name)
     if len(content) > max_bytes:
-        raise AppError(
-            413,
-            "FILE_TOO_LARGE",
-            f"File exceeds maximum allowed size of {settings.max_file_mb} MB",
-        )
+        raise AppError("FILE_TOO_BIG", name=orig_name, max_mb=settings.max_file_mb)
 
     if content.startswith(b"%PDF-"):
         try:
             reader = PdfReader(io.BytesIO(content))
             num_pages = len(reader.pages)
         except Exception as exc:
-            raise AppError(400, "CORRUPT_FILE", f"Invalid or corrupt PDF: {exc}") from exc
+            raise AppError(
+                "FILE_CORRUPT", detail=f"PDF parse error: {exc}", name=orig_name, page=1
+            ) from exc
         if num_pages < 1:
-            raise AppError(400, "CORRUPT_FILE", "PDF has no pages")
+            raise AppError("FILE_CORRUPT", name=orig_name, page=1)
         if num_pages > settings.max_pages:
             raise AppError(
-                400,
                 "TOO_MANY_PAGES",
-                f"PDF exceeds maximum allowed pages ({settings.max_pages})",
+                name=orig_name,
+                pages=num_pages,
+                max_pages=settings.max_pages,
             )
         sizes = []
         for p in reader.pages:
@@ -63,14 +62,12 @@ def _detect_and_validate_file(
             with Image.open(io.BytesIO(content)) as img:
                 w, h = img.size
         except Exception as exc:
-            raise AppError(400, "CORRUPT_FILE", f"Invalid or corrupt image: {exc}") from exc
+            raise AppError(
+                "FILE_CORRUPT", detail=f"Image parse error: {exc}", name=orig_name, page=1
+            ) from exc
         return mime, 1, [{"w": float(w), "h": float(h)}]
 
-    raise AppError(
-        400,
-        "INVALID_FILE_TYPE",
-        "Only PDF, PNG, and JPG files are supported (verified by file content)",
-    )
+    raise AppError("FILE_TYPE", name=orig_name)
 
 
 def create_set(db: Session, name: str | None = None) -> DocSet:
@@ -93,28 +90,24 @@ def upload_doc(
     try:
         dtype = DocType(doc_type)
     except ValueError as exc:
-        raise AppError(400, "INVALID_DOC_TYPE", f"Unsupported doc_type: {doc_type}") from exc
+        raise AppError("INVALID_DOC_TYPE", detail=f"Unsupported doc_type: {doc_type}") from exc
 
     repo = SetRepo(db)
     doc_set = repo.get(set_id)
     if not doc_set:
-        raise AppError(404, "SET_NOT_FOUND", f"Document set {set_id} not found")
+        raise AppError("SET_NOT_FOUND", detail=f"set_id={set_id}")
 
     if doc_set.status not in (SetStatus.NEW.value, SetStatus.ERROR.value):
-        raise AppError(
-            409,
-            "INVALID_STATE",
-            f"Cannot upload documents when set status is '{doc_set.status}'",
-        )
+        raise AppError("INVALID_STATE", detail=f"status={doc_set.status}")
 
     if any(d.doc_type == dtype.value for d in doc_set.docs):
         raise AppError(
-            409,
             "DUPLICATE_DOC_TYPE",
-            f"Set already has a document of type '{dtype.value}'",
+            doc_label=DOC_TYPE_LABELS.get(dtype.value, dtype.value),
         )
 
-    mime, page_count, page_sizes = _detect_and_validate_file(content, cfg)
+    display_name = Path(orig_name or "upload").name
+    mime, page_count, page_sizes = _detect_and_validate_file(content, display_name, cfg)
     file_hash = hashlib.sha256(content).hexdigest()
 
     uploads_dir = Path(cfg.data_dir) / "uploads"
@@ -123,7 +116,6 @@ def upload_doc(
     dest_path = uploads_dir / safe_filename
     dest_path.write_bytes(content)
 
-    display_name = Path(orig_name or safe_filename).name
     doc = repo.add_doc(
         set_id=set_id,
         doc_type=dtype.value,

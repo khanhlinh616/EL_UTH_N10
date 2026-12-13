@@ -13,7 +13,13 @@ def run_tesseract(file_path: str, mime_type: str, dpi: int = 200) -> tuple[dict[
         import pytesseract
         from pytesseract import Output
     except ImportError as exc:
-        raise AppError(503, "OCR_UNAVAILABLE", "pytesseract is not installed") from exc
+        raise AppError(
+            "OCR_ENGINE_MISSING",
+            detail=f"pytesseract import failed: {exc}",
+            engine="Tesseract",
+            method="A",
+            alt="PaddleOCR",
+        ) from exc
 
     cmd = os.getenv("CK_TESSERACT_CMD", "tesseract")
     pytesseract.pytesseract.tesseract_cmd = cmd
@@ -48,12 +54,16 @@ def run_tesseract(file_path: str, mime_type: str, dpi: int = 200) -> tuple[dict[
             pages_out.append({"page": page_idx, "width": w, "height": h, "words": words})
     except pytesseract.TesseractNotFoundError as exc:
         raise AppError(
-            503, "OCR_UNAVAILABLE", f"Tesseract binary not found ({cmd})"
+            "OCR_ENGINE_MISSING",
+            detail=f"Tesseract binary not found ({cmd}): {exc}",
+            engine="Tesseract",
+            method="A",
+            alt="PaddleOCR",
         ) from exc
     except AppError:
         raise
     except Exception as exc:
-        raise AppError(500, "OCR_FAILED", f"Tesseract failed: {exc}") from exc
+        raise AppError("OCR_FAILED", detail=f"Tesseract failed: {exc}", name=file_path) from exc
 
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     return build_ocr_result(pages_out), elapsed_ms

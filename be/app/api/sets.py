@@ -106,10 +106,10 @@ async def upload_doc(
 def get_doc_file(set_id: int, doc_id: int, db: Session = Depends(get_db_session)):
     doc = SetRepo(db).get_doc(doc_id)
     if not doc or doc.set_id != set_id:
-        raise AppError(404, "DOC_NOT_FOUND", "Document not found")
+        raise AppError("DOC_NOT_FOUND", detail=f"set={set_id}, doc={doc_id}")
     path = Path(doc.file_path)
     if not path.is_file():
-        raise AppError(404, "FILE_NOT_FOUND", "Stored document file missing")
+        raise AppError("FILE_NOT_FOUND", detail=f"Missing file: {path}")
     return FileResponse(
         path=path,
         media_type=doc.mime_type,

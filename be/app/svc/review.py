@@ -17,7 +17,7 @@ def get_set_detail(db: Session, set_id: int) -> dict:
     run_repo = RunRepo(db)
     doc_set = set_repo.get(set_id)
     if not doc_set:
-        raise AppError(404, "SET_NOT_FOUND", f"Document set {set_id} not found")
+        raise AppError("SET_NOT_FOUND", detail=f"set_id={set_id}")
 
     latest_run = run_repo.get_latest_run(set_id)
     runs = run_repo.list_runs(set_id)
@@ -135,20 +135,16 @@ def edit_field(db: Session, set_id: int, field_id: int, new_value: str | None) -
     run_repo = RunRepo(db)
     doc_set = set_repo.get(set_id)
     if not doc_set:
-        raise AppError(404, "SET_NOT_FOUND", f"Document set {set_id} not found")
+        raise AppError("SET_NOT_FOUND", detail=f"set_id={set_id}")
     if doc_set.status not in (SetStatus.REVIEW.value, SetStatus.REJECTED.value):
-        raise AppError(
-            409,
-            "READ_ONLY",
-            f"Cannot edit fields when set status is '{doc_set.status}'",
-        )
+        raise AppError("READ_ONLY", detail=f"status={doc_set.status}")
 
     field = db.get(FieldVal, field_id)
     if not field:
-        raise AppError(404, "FIELD_NOT_FOUND", f"Field {field_id} not found")
+        raise AppError("FIELD_NOT_FOUND", detail=f"field_id={field_id}")
     doc = db.get(Doc, field.doc_id)
     if not doc or doc.set_id != set_id:
-        raise AppError(404, "FIELD_NOT_FOUND", f"Field {field_id} does not belong to set {set_id}")
+        raise AppError("FIELD_NOT_FOUND", detail=f"field_id={field_id}, set_id={set_id}")
 
     schema = DOC_SCHEMAS[DocType(doc.doc_type)]
     fspec = next((f for f in schema.fields if f.key == field.key), None)
@@ -157,18 +153,18 @@ def edit_field(db: Session, set_id: int, field_id: int, new_value: str | None) -
     elif fspec and fspec.dtype == "date":
         val, ok = norm_date(new_value)
         if not ok:
-            raise AppError(422, "FORMAT_INVALID", f"Invalid date format for '{field.key}'")
+            raise AppError("FORMAT_INVALID", field_label=field.key)
         norm_val_str = str(val)
     elif field.key in ("total_net_wt", "total_gross_wt"):
         val, unit, ok = norm_weight(new_value)
         if not ok:
-            raise AppError(422, "FORMAT_INVALID", f"Invalid weight value for '{field.key}'")
+            raise AppError("FORMAT_INVALID", field_label=field.key)
         field.unit = unit
         norm_val_str = str(val)
     elif fspec and fspec.dtype == "number":
         val, ok = norm_number(new_value)
         if not ok:
-            raise AppError(422, "FORMAT_INVALID", f"Invalid numeric value for '{field.key}'")
+            raise AppError("FORMAT_INVALID", field_label=field.key)
         norm_val_str = str(val)
     elif field.key == "currency":
         norm_val_str = norm_currency(new_value)
@@ -187,16 +183,16 @@ def restore_field(db: Session, set_id: int, field_id: int) -> FieldVal:
     run_repo = RunRepo(db)
     doc_set = set_repo.get(set_id)
     if not doc_set:
-        raise AppError(404, "SET_NOT_FOUND", f"Document set {set_id} not found")
+        raise AppError("SET_NOT_FOUND", detail=f"set_id={set_id}")
     if doc_set.status not in (SetStatus.REVIEW.value, SetStatus.REJECTED.value):
-        raise AppError(409, "READ_ONLY", f"Cannot restore when set status is '{doc_set.status}'")
+        raise AppError("READ_ONLY", detail=f"status={doc_set.status}")
 
     field = db.get(FieldVal, field_id)
     if not field:
-        raise AppError(404, "FIELD_NOT_FOUND", f"Field {field_id} not found")
+        raise AppError("FIELD_NOT_FOUND", detail=f"field_id={field_id}")
     doc = db.get(Doc, field.doc_id)
     if not doc or doc.set_id != set_id:
-        raise AppError(404, "FIELD_NOT_FOUND", f"Field {field_id} does not belong to set {set_id}")
+        raise AppError("FIELD_NOT_FOUND", detail=f"field_id={field_id}, set_id={set_id}")
 
     run_repo.restore_field(field)
     _revalidate_latest(db, set_id, field.run_id)
@@ -209,16 +205,16 @@ def update_item(db: Session, set_id: int, item_id: int, data: dict) -> ItemRow:
     set_repo = SetRepo(db)
     doc_set = set_repo.get(set_id)
     if not doc_set:
-        raise AppError(404, "SET_NOT_FOUND", f"Document set {set_id} not found")
+        raise AppError("SET_NOT_FOUND", detail=f"set_id={set_id}")
     if doc_set.status not in (SetStatus.REVIEW.value, SetStatus.REJECTED.value):
-        raise AppError(409, "READ_ONLY", f"Cannot edit items when set status is '{doc_set.status}'")
+        raise AppError("READ_ONLY", detail=f"status={doc_set.status}")
 
     item = db.get(ItemRow, item_id)
     if not item:
-        raise AppError(404, "ITEM_NOT_FOUND", f"Item {item_id} not found")
+        raise AppError("ITEM_NOT_FOUND", detail=f"item_id={item_id}")
     doc = db.get(Doc, item.doc_id)
     if not doc or doc.set_id != set_id:
-        raise AppError(404, "ITEM_NOT_FOUND", f"Item {item_id} does not belong to set {set_id}")
+        raise AppError("ITEM_NOT_FOUND", detail=f"item_id={item_id}, set_id={set_id}")
 
     item.data_cur_json = dict(data)
     item.source = "manual"
@@ -234,30 +230,22 @@ def decide_set(db: Session, set_id: int, decision: str, note: str | None = None)
     run_repo = RunRepo(db)
     doc_set = set_repo.get(set_id)
     if not doc_set:
-        raise AppError(404, "SET_NOT_FOUND", f"Document set {set_id} not found")
+        raise AppError("SET_NOT_FOUND", detail=f"set_id={set_id}")
     if doc_set.status != SetStatus.REVIEW.value:
-        raise AppError(
-            409,
-            "INVALID_STATE",
-            f"Can only confirm or reject from 'review' status (current: '{doc_set.status}')",
-        )
+        raise AppError("INVALID_STATE", detail=f"status={doc_set.status}")
     if decision not in (SetStatus.CONFIRMED.value, SetStatus.REJECTED.value):
-        raise AppError(400, "INVALID_DECISION", f"Unsupported decision: {decision}")
+        raise AppError("INVALID_DECISION", detail=f"decision={decision}")
 
     clean_note = (note or "").strip()
     if decision == SetStatus.REJECTED.value and not clean_note:
-        raise AppError(422, "NOTE_REQUIRED", "A reason is required when rejecting a document set")
+        raise AppError("NOTE_REQUIRED")
 
     if decision == SetStatus.CONFIRMED.value:
         latest_run = run_repo.get_latest_run(set_id)
         issues = run_repo.list_issues(set_id, latest_run.id if latest_run else None)
         open_errors = [i for i in issues if i.status == "open" and i.severity == "error"]
         if open_errors and not clean_note:
-            raise AppError(
-                422,
-                "NOTE_REQUIRED",
-                "A note is required when confirming a set with open errors",
-            )
+            raise AppError("NOTE_REQUIRED")
 
     set_repo.set_status(doc_set, decision, note=clean_note or None)
     db.commit()
@@ -268,13 +256,9 @@ def reopen_set(db: Session, set_id: int) -> dict:
     set_repo = SetRepo(db)
     doc_set = set_repo.get(set_id)
     if not doc_set:
-        raise AppError(404, "SET_NOT_FOUND", f"Document set {set_id} not found")
+        raise AppError("SET_NOT_FOUND", detail=f"set_id={set_id}")
     if doc_set.status not in (SetStatus.CONFIRMED.value, SetStatus.REJECTED.value):
-        raise AppError(
-            409,
-            "INVALID_STATE",
-            f"Can only reopen confirmed or rejected sets (current: '{doc_set.status}')",
-        )
+        raise AppError("INVALID_STATE", detail=f"status={doc_set.status}")
     set_repo.set_status(doc_set, SetStatus.REVIEW.value)
     db.commit()
     return {"id": doc_set.id, "status": doc_set.status}

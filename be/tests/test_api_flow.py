@@ -122,7 +122,9 @@ def test_upload_validation_rules(client):
         files={"file": ("fake.pdf", b"not a real pdf", "application/pdf")},
     )
     assert r_fake.status_code == 400
-    assert r_fake.json()["code"] == "INVALID_FILE_TYPE"
+    assert r_fake.json()["code"] == "FILE_TYPE"
+    assert r_fake.json()["fix"]
+    assert "fake.pdf" in r_fake.json()["message"]
 
     # Oversized file rejected (> 1 MB)
     r_big = c.post(
@@ -131,7 +133,8 @@ def test_upload_validation_rules(client):
         files={"file": ("big.png", b"\x89PNG\r\n\x1a\n" + b"0" * (1024 * 1024 + 10), "image/png")},
     )
     assert r_big.status_code == 413
-    assert r_big.json()["code"] == "FILE_TOO_LARGE"
+    assert r_big.json()["code"] == "FILE_TOO_BIG"
+    assert r_big.json()["fix"]
 
     # Path traversal filename does not escape uploads dir
     png = _png_bytes()
@@ -168,6 +171,9 @@ def test_full_pipeline_review_edit_confirm_reopen_and_openapi(client):
     assert c.get("/openapi.json").status_code == 200
     assert c.get("/api/health").json() == {"status": "ok"}
     assert c.get("/api/evals").status_code == 404
+    caps = c.get("/api/capabilities")
+    assert caps.status_code == 200
+    assert "methods" in caps.json()
 
     sid = c.post("/api/sets", json={"name": "Lot-Flow"}).json()["id"]
     png = _png_bytes()
