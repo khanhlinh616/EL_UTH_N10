@@ -187,12 +187,16 @@ export default function DetailPage({ setId, onBack }) {
   const bbox = selectedField?.bbox;
   const methodCap = caps?.methods?.[method];
   const ocrCap = caps?.ocr?.[ocrEngine];
+  const hasOnlyImages =
+    detail.docs.length > 0 && detail.docs.every((d) => d.mime_type !== "application/pdf");
   const runBlockedReason =
-    methodCap && !methodCap.available
+    methodCap && !methodCap.available && !(method === "A" && !hasOnlyImages)
       ? methodCap
-      : ocrCap && !ocrCap.available
+      : ocrCap && !ocrCap.available && hasOnlyImages
         ? ocrCap
         : null;
+  const ocrPartialWarn =
+    !runBlockedReason && ocrCap && !ocrCap.available ? ocrCap : null;
 
   return (
     <div>
@@ -258,6 +262,15 @@ export default function DetailPage({ setId, onBack }) {
           <div>
             <div><strong>{runBlockedReason.message}</strong></div>
             {runBlockedReason.fix && <div>Cách xử lý: {runBlockedReason.fix}</div>}
+          </div>
+        </div>
+      )}
+
+      {ocrPartialWarn && (
+        <div className="issue-item is-warning" style={{ cursor: "default", marginBottom: "1rem" }}>
+          <AlertTriangle size={16} color="var(--c-warn)" style={{ flexShrink: 0, marginTop: 2 }} />
+          <div style={{ fontSize: "0.85rem" }}>
+            <strong>{ocrPartialWarn.message}</strong> Vẫn đọc trực tiếp được PDF có lớp chữ; nếu là ảnh/PDF scan sẽ báo lỗi.
           </div>
         </div>
       )}
