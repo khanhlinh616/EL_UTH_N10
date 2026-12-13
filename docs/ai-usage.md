@@ -1,4 +1,4 @@
-# Ghi nhận sử dụng AI (CK15)
+# Ghi nhận sử dụng AI (CargoLens)
 
 - **Công cụ**: Antigravity AI coding assistant.
 - **Mục đích chính**: Hỗ trợ sinh mã nguồn khung (DB, API, validator, frontend, script sinh dữ liệu/đánh giá/huấn luyện) và viết unit test theo đặc tả `CK15_Dac_ta_yeu_cau.docx`.

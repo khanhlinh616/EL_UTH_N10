@@ -1,4 +1,4 @@
-# Entity-Relationship Diagram (CK15)
+# Entity-Relationship Diagram (CargoLens)
 
 ```mermaid
 erDiagram

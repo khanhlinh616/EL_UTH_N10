@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/assets/logo.svg" alt="CK15 logo" width="150"></p>
+<p align="center"><img src="docs/assets/logo.svg" alt="CargoLens logo" width="150"></p>
 
-# Hệ thống trích xuất trường và kiểm tra chéo bộ chứng từ logistics số
+# CargoLens — Hệ thống trích xuất trường và kiểm tra chéo bộ chứng từ logistics số
 
 Hóa đơn, packing list, vận đơn.
 
@@ -11,7 +11,7 @@ Hóa đơn, packing list, vận đơn.
 
 ## 1. Giới thiệu
 
-CK15 tự động hóa việc trích xuất trường theo schema từ bộ chứng từ logistics giả lập/ẩn danh, áp dụng quy tắc kiểm tra bắt buộc và đối chiếu số lượng, trọng lượng giữa các chứng từ, đồng thời hỗ trợ người dùng xem, sửa và xác nhận kết quả trên giao diện web.
+CargoLens tự động hóa việc trích xuất trường theo schema từ bộ chứng từ logistics giả lập/ẩn danh, áp dụng quy tắc kiểm tra bắt buộc và đối chiếu số lượng, trọng lượng giữa các chứng từ, đồng thời hỗ trợ người dùng xem, sửa và xác nhận kết quả trên giao diện web.
 
 Ba phương pháp trích xuất được triển khai và so sánh trên cùng tập dữ liệu và chỉ số (F1 trích xuất, tỷ lệ phát hiện lỗi, thời gian xử lý):
 - **A**: Tesseract + regex và rule (baseline).

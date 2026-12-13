@@ -1,4 +1,4 @@
-# Báo cáo thực nghiệm CK15: Trích xuất và kiểm tra bộ chứng từ logistics số
+# Báo cáo thực nghiệm CargoLens: Trích xuất và kiểm tra bộ chứng từ logistics số
 
 ## 1. Thiết lập thực nghiệm
 

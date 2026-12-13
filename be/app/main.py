@@ -20,7 +20,7 @@ from app.svc.pipeline import register_extractor, register_ocr_runner
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
-    app = FastAPI(title="CK15 Logistics Document Extraction & Validation API", version="0.1.0")
+    app = FastAPI(title="CargoLens Logistics Document Extraction & Validation API", version="0.1.0")
 
     engine = make_engine(cfg.db_url)
     Base.metadata.create_all(engine)

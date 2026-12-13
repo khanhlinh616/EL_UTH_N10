@@ -17,7 +17,7 @@ export default function App() {
             setSelectedSetId(null);
           }}
         >
-          CK15 — Chứng từ Logistics
+          CargoLens — Chứng từ Logistics
         </div>
         <div style={{ display: "flex", gap: "0.5rem" }}>
           <button
