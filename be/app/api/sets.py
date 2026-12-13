@@ -110,7 +110,12 @@ def get_doc_file(set_id: int, doc_id: int, db: Session = Depends(get_db_session)
     path = Path(doc.file_path)
     if not path.is_file():
         raise AppError(404, "FILE_NOT_FOUND", "Stored document file missing")
-    return FileResponse(path=path, media_type=doc.mime_type, filename=doc.orig_name)
+    return FileResponse(
+        path=path,
+        media_type=doc.mime_type,
+        filename=doc.orig_name,
+        content_disposition_type="inline",
+    )
 
 
 @router.post("/{set_id}/runs", status_code=202)

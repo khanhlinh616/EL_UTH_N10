@@ -144,6 +144,15 @@ def test_upload_validation_rules(client):
     uploaded_files = list((tmp_path / "uploads").glob("*.png"))
     assert len(uploaded_files) == 1
 
+    # F2: File endpoint must serve inline with exact Content-Type (never attachment)
+    doc_id = r_ok.json()["id"]
+    r_file = c.get(f"/api/sets/{sid}/docs/{doc_id}/file")
+    assert r_file.status_code == 200
+    assert r_file.headers["content-type"].startswith("image/png")
+    cd = r_file.headers.get("content-disposition", "")
+    assert cd.startswith("inline")
+    assert "attachment" not in cd.lower()
+
     # Duplicate doc_type rejected
     r_dup = c.post(
         f"/api/sets/{sid}/docs",
