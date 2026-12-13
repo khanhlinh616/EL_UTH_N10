@@ -56,7 +56,22 @@ def check_required(docs_data: dict[str, dict]) -> list[dict]:
                 )
 
         if schema.item_fields:
-            for row_i, row in enumerate(doc.get("items", [])):
+            doc_items = doc.get("items", [])
+            if not doc_items:
+                issues.append(
+                    {
+                        "code": RuleCode.REQ_MISSING.value,
+                        "severity": RULE_SEVERITY[RuleCode.REQ_MISSING],
+                        "doc_id": doc_id,
+                        "doc2_id": None,
+                        "field_key": "items",
+                        "row_idx": None,
+                        "val_left": None,
+                        "val_right": None,
+                        "message": f"{doc_type.value}: thiếu bảng dòng hàng",
+                    }
+                )
+            for row_i, row in enumerate(doc_items):
                 r_idx = row.get("row_idx", row_i)
                 for fspec in schema.item_fields:
                     if fspec.required and is_missing(row.get(fspec.key)):

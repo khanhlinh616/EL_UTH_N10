@@ -6,8 +6,8 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.core.errors import AppError
-from app.core.schema import DocType, ExtractedDoc, SetStatus
+from app.core.errors import DOC_TYPE_LABELS, AppError
+from app.core.schema import DOC_SCHEMAS, DocType, ExtractedDoc, SetStatus
 from app.ext.base import BaseExtractor
 from app.models.db import Run
 from app.repo.runs import RunRepo
@@ -168,8 +168,24 @@ def execute_run(
                     detail=f"Extractor for method '{run.method}' not registered",
                 )
             t_ext = time.perf_counter()
-            extracted: ExtractedDoc = extractor.extract(DocType(doc.doc_type), ocr_data, None)
+            dtype = DocType(doc.doc_type)
+            extracted: ExtractedDoc = extractor.extract(dtype, ocr_data, None)
             total_ext_ms += (time.perf_counter() - t_ext) * 1000.0
+
+            req_keys = {f.key for f in DOC_SCHEMAS[dtype].fields if f.required}
+            non_null_req = sum(
+                1 for f in extracted.fields if f.key in req_keys and f.val_norm is not None
+            )
+            if req_keys and non_null_req * 2 < len(req_keys):
+                raise AppError(
+                    "NOT_DOC",
+                    detail=(
+                        f"Only {non_null_req}/{len(req_keys)} required fields "
+                        f"extracted for {doc.orig_name}"
+                    ),
+                    name=doc.orig_name,
+                    doc_label=DOC_TYPE_LABELS.get(doc.doc_type, doc.doc_type),
+                )
 
             for f in extracted.fields:
                 val_str = None if f.val_norm is None else str(f.val_norm)

@@ -32,6 +32,7 @@ class RuleCode(StrEnum):
     FORMAT_INVALID = "FORMAT_INVALID"
     ID_MISMATCH = "ID_MISMATCH"
     NOT_IN_OCR = "NOT_IN_OCR"
+    UNCOMPARED = "UNCOMPARED"
 
 
 RULE_SEVERITY: dict[RuleCode, Literal["error", "warning"]] = {
@@ -45,6 +46,7 @@ RULE_SEVERITY: dict[RuleCode, Literal["error", "warning"]] = {
     RuleCode.FORMAT_INVALID: "error",
     RuleCode.ID_MISMATCH: "error",
     RuleCode.NOT_IN_OCR: "warning",
+    RuleCode.UNCOMPARED: "warning",
 }
 
 

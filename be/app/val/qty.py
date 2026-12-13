@@ -116,7 +116,22 @@ def check_quantities(docs_data: dict[str, dict], qty_tol: float = 0.0) -> list[d
     if pl and bl and pl.get("status") != "error" and bl.get("status") != "error":
         pkg_pl = _to_float(pl.get("fields", {}).get("total_packages"))
         pkg_bl = _to_float(bl.get("fields", {}).get("total_packages"))
-        if pkg_pl is not None and pkg_bl is not None and abs(pkg_pl - pkg_bl) > qty_tol:
+        if pkg_pl is None or pkg_bl is None:
+            missing_side = "packing_list" if pkg_pl is None else "bill_of_lading"
+            issues.append(
+                {
+                    "code": RuleCode.UNCOMPARED.value,
+                    "severity": RULE_SEVERITY[RuleCode.UNCOMPARED],
+                    "doc_id": pl.get("doc_id") if pkg_pl is None else bl.get("doc_id"),
+                    "doc2_id": None,
+                    "field_key": "total_packages",
+                    "row_idx": None,
+                    "val_left": None,
+                    "val_right": None,
+                    "message": f"Chưa đối chiếu được: thiếu total_packages ở {missing_side}",
+                }
+            )
+        elif abs(pkg_pl - pkg_bl) > qty_tol:
             issues.append(
                 {
                     "code": RuleCode.QTY_MISMATCH.value,

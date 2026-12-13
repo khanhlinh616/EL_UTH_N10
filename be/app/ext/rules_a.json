@@ -2,43 +2,58 @@
   "invoice": {
     "date_format": "yyyy-mm-dd",
     "fields": {
-      "invoice_no": ["invoice no", "inv #", "commercial inv no", "document no"],
-      "issue_date": ["issue date", "date", "dated", "doc date"],
-      "seller": ["seller", "exporter", "from", "vendor"],
-      "buyer": ["buyer", "importer", "to", "customer"],
-      "po_no": ["po no", "purchase order", "order ref", "po ref"],
-      "currency": ["currency code", "iso currency", "currency", "curr"],
-      "total_amount": ["total amount", "grand total", "invoice total", "amount due"]
+      "invoice_no": ["invoice no", "inv. no", "inv no", "inv #", "commercial inv no", "số hóa đơn", "so hoa don", "document no"],
+      "issue_date": ["issue date", "invoice date", "dated", "date", "doc date", "ngày lập", "ngay lap", "ngày"],
+      "seller": ["seller", "exporter", "vendor", "beneficiary", "người bán", "nguoi ban", "from"],
+      "buyer": ["buyer", "importer", "customer", "bill to", "người mua", "nguoi mua", "to"],
+      "po_no": ["po no", "p.o. no", "purchase order", "order ref", "po ref", "mã po", "số po"],
+      "currency": ["currency code", "iso currency", "currency", "curr", "tiền tệ", "loại tiền"],
+      "total_amount": ["total amount", "grand total", "invoice total", "amount due", "tổng tiền", "tổng cộng", "total"]
+    },
+    "columns": {
+      "description": ["description", "goods", "item", "mô tả", "tên hàng"],
+      "qty": ["qty", "quantity", "số lượng", "sl"],
+      "unit": ["unit", "uom", "đơn vị", "đvt"],
+      "unit_price": ["unit price", "price", "rate", "đơn giá"],
+      "amount": ["amount", "line total", "total", "thành tiền"]
     }
   },
   "packing_list": {
     "date_format": "yyyy-mm-dd",
     "fields": {
-      "packing_list_no": ["packing list no", "pl #", "p/l ref", "list id"],
-      "issue_date": ["issue date", "date", "dated", "doc date"],
-      "invoice_no": ["invoice no", "invoice ref", "inv ref"],
-      "po_no": ["po no", "purchase order", "order ref", "po ref"],
-      "shipper": ["shipper", "exporter", "consignor"],
-      "consignee": ["notify / consignee", "consignee", "receiver"],
-      "total_packages": ["total packages", "no. of pkgs", "packages", "cartons"],
-      "total_qty": ["total quantity", "total qty", "sum qty", "units"],
-      "total_net_wt": ["total net wt", "net weight", "net wt (kg)", "total net"],
-      "total_gross_wt": ["total gross wt", "gross weight", "gross wt (kg)", "total gross"]
+      "packing_list_no": ["packing list no", "pl no", "pl #", "p/l ref", "list id", "số packing list", "số bảng kê"],
+      "issue_date": ["issue date", "dated", "date", "doc date", "ngày lập", "ngày"],
+      "invoice_no": ["invoice no", "inv. no", "invoice ref", "inv ref", "số hóa đơn"],
+      "po_no": ["po no", "p.o. no", "purchase order", "order ref", "po ref", "mã po"],
+      "shipper": ["shipper", "exporter", "consignor", "người gửi"],
+      "consignee": ["notify / consignee", "consignee", "receiver", "người nhận"],
+      "total_packages": ["total packages", "no. of pkgs", "packages", "cartons", "tổng số kiện", "số kiện"],
+      "total_qty": ["total quantity", "total qty", "sum qty", "units", "tổng số lượng"],
+      "total_net_wt": ["total net wt", "total net weight", "net weight", "net wt (kg)", "total net", "tổng trọng lượng tịnh", "trọng lượng tịnh"],
+      "total_gross_wt": ["total gross wt", "total gross weight", "gross weight", "gross wt (kg)", "total gross", "tổng trọng lượng cả bì", "trọng lượng cả bì"]
+    },
+    "columns": {
+      "description": ["description", "goods", "item", "mô tả", "tên hàng"],
+      "qty": ["qty", "quantity", "số lượng", "sl"],
+      "unit": ["unit", "uom", "đơn vị", "đvt"],
+      "packages": ["packages", "pkgs", "cartons", "số kiện", "kiện"],
+      "net_wt": ["net wt", "net weight", "n.w.", "tịnh", "trọng lượng tịnh"],
+      "gross_wt": ["gross wt", "gross weight", "g.w.", "cả bì", "trọng lượng cả bì"]
     }
   },
   "bill_of_lading": {
     "date_format": "yyyy-mm-dd",
     "fields": {
-      "bl_no": ["bill of lading #", "b/l no", "b/l ref", "waybill no"],
-      "issue_date": ["issue date", "date", "dated", "doc date"],
-      "shipper": ["shipper", "exporter", "consignor"],
-      "consignee": ["notify / consignee", "consignee", "receiver"],
-      "port_loading": ["port of loading", "loading port", "origin port", "pol"],
-      "port_discharge": ["port of discharge", "discharge port", "dest port", "pod"],
-      "vessel_voyage": ["vessel / voyage", "vessel", "carrier", "ship / voy"],
-      "goods_desc": ["goods description", "description", "cargo", "commodity"],
-      "total_packages": ["total packages", "no. of pkgs", "packages", "cartons"],
-      "total_gross_wt": ["total gross wt", "gross weight", "gross wt (kg)", "total gross"]
+      "bl_no": ["bill of lading #", "bill of lading no", "b/l no", "b/l ref", "waybill no", "số vận đơn"],
+      "issue_date": ["issue date", "date of issue", "dated", "date", "doc date", "ngày phát hành", "ngày"],
+      "shipper": ["shipper", "exporter", "consignor", "người gửi"],
+      "consignee": ["notify / consignee", "consignee", "receiver", "người nhận"],
+      "port_loading": ["port of loading", "loading port", "origin port", "pol", "cảng xếp"],
+      "port_discharge": ["port of discharge", "discharge port", "dest port", "pod", "cảng dỡ"],
+      "vessel_voyage": ["vessel / voyage", "vessel", "carrier", "ship / voy", "tàu", "chuyến"],
+      "goods_desc": ["goods description", "description of goods", "description", "cargo", "commodity", "mô tả hàng"],
+      "total_packages": ["total packages", "no. of pkgs", "packages", "cartons", "số kiện"],
+      "total_gross_wt": ["total gross wt", "total gross weight", "gross weight", "gross wt (kg)", "total gross", "tổng trọng lượng cả bì"]
     }
   }
 }

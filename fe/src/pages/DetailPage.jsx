@@ -433,8 +433,12 @@ export default function DetailPage({ setId, onBack }) {
 
           <div className="card">
             <h3>Lỗi kiểm tra ({openIssues.length} đang mở)</h3>
-            {detail.issues.length === 0 ? (
-              <p>Không phát hiện lỗi theo các quy tắc hiện có.</p>
+            {!detail.latest_run || detail.status === "new" || detail.status === "running" || detail.status === "error" ? (
+              <p>Chưa kiểm tra — Hãy bấm &ldquo;Xử lý&rdquo; để trích xuất và kiểm tra.</p>
+            ) : detail.issues.length === 0 && detail.fields.length > 0 ? (
+              <p>0 lỗi — Đã kiểm tra xong, các trường và đối chiếu đều khớp.</p>
+            ) : detail.issues.length === 0 ? (
+              <p>Chưa kiểm tra — Chưa có dữ liệu trường để đối chiếu.</p>
             ) : (
               <table>
                 <thead>

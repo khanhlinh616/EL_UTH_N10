@@ -1,11 +1,17 @@
-"""FR-04: PaddleOCR runner."""
+"""FR-04: PaddleOCR runner with direct PDF text-layer support."""
 
 import os
 import time
+from pathlib import Path
 from typing import Any
 
 from app.core.errors import AppError
-from app.ocr.base import build_ocr_result, clamp_bbox, load_page_images
+from app.ocr.base import (
+    build_ocr_result,
+    clamp_bbox,
+    extract_pdf_text_pages,
+    load_page_images,
+)
 
 _PADDLE_INSTANCE: Any = None
 
@@ -40,14 +46,25 @@ def _get_paddle():
 
 
 def run_paddle(file_path: str, mime_type: str, dpi: int = 200) -> tuple[dict[str, Any], float]:
+    t0 = time.perf_counter()
+    is_pdf = mime_type == "application/pdf" or Path(file_path).suffix.lower() == ".pdf"
+    text_pages: list[dict[str, Any] | None] = (
+        extract_pdf_text_pages(file_path, dpi=dpi) if is_pdf else []
+    )
+    if is_pdf and text_pages and all(p is not None for p in text_pages):
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        return build_ocr_result([p for p in text_pages if p is not None]), elapsed_ms
+
     ocr = _get_paddle()
     import numpy as np
 
-    t0 = time.perf_counter()
     try:
         images = load_page_images(file_path, mime_type, dpi=dpi)
         pages_out: list[dict[str, Any]] = []
         for page_idx, img in enumerate(images, start=1):
+            if is_pdf and page_idx - 1 < len(text_pages) and text_pages[page_idx - 1] is not None:
+                pages_out.append(text_pages[page_idx - 1])  # type: ignore[arg-type]
+                continue
             w, h = img.size
             arr = np.array(img)
             raw_res = ocr.ocr(arr, cls=True) or []

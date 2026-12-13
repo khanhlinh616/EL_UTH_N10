@@ -69,6 +69,12 @@
 - [x] FR-24: `scripts/compare.py`, trang chỉ xem `fe/src/pages/EvalPage.jsx`, `docs/ai-usage.md`, `docs/report.md` — đã chạy `compare.py` trên `test`/`test_seen`/`test_unseen` cho B và A+PaddleOCR (`A+Tesseract` và `C` ở trạng thái `not_run`)
 - [ ] Chạy đủ A+Tesseract và C khi có `tesseract.exe` + `CK_LLM_*`, build lại FE khi có Node/npm, và commit/push sau khi được cấp quyền cộng tác viên GitHub
 
+### Sửa lỗi & Tổng quát hóa (F1–F4)
+- [x] F1: Bỏ trang/route FE và API `/api/evals`, `scripts/eval.py` ghi bảng vào `docs/evaluation.md`
+- [x] F2: Sửa `FileResponse` trả `content_disposition_type="inline"` kèm `Content-Type` đúng, không tải về khi xem trước
+- [x] F3: Gom mã lỗi tiếng Việt `(message, fix)` ở `be/app/core/errors.py`, API trả `{code, message, fix}`, FE hiện đủ và khóa nút khi thiếu Tesseract/CKPT/LLM key (`/api/capabilities`)
+- [x] F4: Khắc phục "luôn 0 lỗi" — nguyên nhân đứt ở tầng OCR/Ext (`a.py` trước đây trả `raw_items=[]` và chỉ khớp cùng dòng, bỏ qua PDF text layer) và tầng Val (`req.py` bỏ qua khi `items=[]`, `qty.py`/`wt.py` im lặng khi trường `null`, FE hiển thị "Không phát hiện lỗi" cả khi chưa chạy). Đã bổ sung đọc lớp chữ PDF trực tiếp (`pymupdf`), tách dòng/cột bằng không gian & đồng nghĩa Anh/Việt, cảnh báo `UNCOMPARED`, lỗi `NOT_DOC`, và kiểm chứng trên 2 template mới + `samples/files`.
+
 ## Chặn
 - Git (commit/push): Workspace hiện tại giải nén không có `.git` và `git push --dry-run` với tài khoản Windows Credential Manager (`nguyenthinhuy04062006-droid`) bị từ chối `403 Permission denied` trên `khanhlinh616/EL_UTH_N10.git` — cần cấp quyền Collaborator hoặc đăng nhập đúng tài khoản có quyền ghi và cấu hình git local (`chipbong.616@gmail.com`).
 - P6 (Tesseract) & FE build: Máy thực nghiệm chưa cài `tesseract.exe` và `node`/`npm` — cần cài Tesseract OCR và Node.js để chạy A+Tesseract và `npm run build`.

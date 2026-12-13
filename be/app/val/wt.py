@@ -72,7 +72,22 @@ def check_weights(
     if pl and bl and pl.get("status") != "error" and bl.get("status") != "error":
         gross_pl = _to_float(pl.get("fields", {}).get("total_gross_wt"))
         gross_bl = _to_float(bl.get("fields", {}).get("total_gross_wt"))
-        if gross_pl is not None and gross_bl is not None:
+        if gross_pl is None or gross_bl is None:
+            missing_side = "packing_list" if gross_pl is None else "bill_of_lading"
+            issues.append(
+                {
+                    "code": RuleCode.UNCOMPARED.value,
+                    "severity": RULE_SEVERITY[RuleCode.UNCOMPARED],
+                    "doc_id": pl.get("doc_id") if gross_pl is None else bl.get("doc_id"),
+                    "doc2_id": None,
+                    "field_key": "total_gross_wt",
+                    "row_idx": None,
+                    "val_left": None,
+                    "val_right": None,
+                    "message": f"Chưa đối chiếu được: thiếu total_gross_wt ở {missing_side}",
+                }
+            )
+        else:
             g_pl = round(gross_pl, wt_decimals)
             g_bl = round(gross_bl, wt_decimals)
             diff = abs(g_pl - g_bl)
