@@ -106,9 +106,31 @@ def train(
     model = AutoModelForTokenClassification.from_pretrained(
         model_name, num_labels=len(labels), id2label=id2label, label2id=label2id
     )
+    if hasattr(model, "use_kernels"):
+        model.use_kernels = False
 
     device_info = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
     t0 = time.perf_counter()
+
+    def _compute_metrics(eval_pred: tuple) -> dict[str, float]:
+        logits, gold = eval_pred
+        preds = np.argmax(logits, axis=-1)
+        tp = fp = fn = 0
+        for p_seq, g_seq in zip(preds, gold, strict=False):
+            for p_id, g_id in zip(p_seq, g_seq, strict=False):
+                if int(g_id) < 0:
+                    continue
+                if int(p_id) == int(g_id) and int(g_id) != 0:
+                    tp += 1
+                else:
+                    if int(p_id) != 0:
+                        fp += 1
+                    if int(g_id) != 0:
+                        fn += 1
+        prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+        f1 = (2 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
+        return {"precision": round(prec, 4), "recall": round(rec, 4), "f1": round(f1, 4)}
 
     args = TrainingArguments(
         output_dir=str(out_dir),
@@ -118,7 +140,10 @@ def train(
         learning_rate=lr,
         eval_strategy="epoch",
         save_strategy="epoch",
+        save_total_limit=1,
         load_best_model_at_end=True,
+        metric_for_best_model="eval_f1",
+        greater_is_better=True,
         fp16=torch.cuda.is_available(),
         seed=seed,
         logging_steps=10,
@@ -130,6 +155,7 @@ def train(
         args=args,
         train_dataset=_DocDataset(train_ex),
         eval_dataset=_DocDataset(val_ex),
+        compute_metrics=_compute_metrics,
     )
     trainer.train()
     best_dir = out_dir / "best"

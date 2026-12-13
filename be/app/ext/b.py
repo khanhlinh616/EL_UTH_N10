@@ -128,10 +128,17 @@ class LayoutLMv3Extractor(BaseExtractor):
         self._processor: Any = None
         self.device: str = "cpu"
 
+    def _resolve_ckpt_dir(self) -> Path:
+        best_dir = self.model_dir / "best"
+        if best_dir.is_dir() and not (self.model_dir / "config.json").exists():
+            return best_dir
+        return self.model_dir
+
     def _load_model(self) -> None:
         if self._model is not None:
             return
-        if not self.model_dir.exists() or not any(self.model_dir.iterdir()):
+        ckpt_dir = self._resolve_ckpt_dir()
+        if not ckpt_dir.exists() or not any(ckpt_dir.iterdir()):
             raise AppError(
                 503,
                 "MODEL_B_MISSING",
@@ -148,10 +155,12 @@ class LayoutLMv3Extractor(BaseExtractor):
             ) from exc
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self._processor = AutoProcessor.from_pretrained(str(self.model_dir), apply_ocr=False)
-        self._model = AutoModelForTokenClassification.from_pretrained(str(self.model_dir)).to(
+        self._processor = AutoProcessor.from_pretrained(str(ckpt_dir), apply_ocr=False)
+        self._model = AutoModelForTokenClassification.from_pretrained(str(ckpt_dir)).to(
             self.device
         )
+        if hasattr(self._model, "use_kernels"):
+            self._model.use_kernels = False
         self._model.eval()
 
     def extract(
