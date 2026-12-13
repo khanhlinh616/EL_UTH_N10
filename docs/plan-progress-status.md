@@ -8,7 +8,15 @@
   - Disk C trống: ~375.5 GB (403,146,911,744 bytes)
   - GPU: Không có NVIDIA GPU / không có `nvidia-smi` (chỉ CPU)
   - Python: 3.14.7 | Node: v26.13.0 | npm: 11.20.0
-- **Máy P8 (Colab / i3)**: chưa chạy
+- **Máy P8 (Colab / i3)**: chưa chạy trên Colab; đã huấn luyện và suy luận trực tiếp trên máy thực nghiệm có GPU dưới đây.
+- **Máy thực nghiệm mới (local GPU)**:
+  - OS: Microsoft Windows NT 10.0.22621.0 (Windows 11)
+  - CPU: 12th Gen Intel(R) Core(TM) i5-12450HX (8 nhân vật lý, 12 luồng)
+  - RAM: ~24 GB (25,463,480,320 bytes)
+  - Disk C trống: ~11.3 GB sau khi cài `torch`/`paddle`/checkpoint (~21.4 GB ban đầu); Disk D trống: ~119.1 GB
+  - GPU: NVIDIA GeForce RTX 3050 6GB Laptop GPU (6144 MiB VRAM, Driver 566.50, CUDA 12.7)
+  - Python: 3.13.15 (`.venv`: `torch==2.14.1+cu126`, `transformers==5.27.1`, `paddlepaddle==3.0.0`, `paddleocr==2.10.0`) | Node/npm: chưa cài | `tesseract`: chưa cài
+  - `.env`: đã tạo từ `.env.example`; `CK_LLM_PROVIDER`, `CK_LLM_MODEL`, `CK_LLM_KEY` đang trống
 
 ## Tiến độ
 
@@ -42,29 +50,43 @@
 - [x] FR-19: Chia tập train, validation, test (`test_seen` + `test_unseen`), `test_gen.py` pass
 
 ### Phase 5: Đánh giá
-- [x] FR-21: Đánh giá F1 trích xuất (`scripts/eval.py`, `docs/evaluation.md`)
-- [x] FR-22: Đánh giá tỷ lệ phát hiện lỗi hai chế độ
-- [x] FR-23: Đo thời gian xử lý (`test_eval.py` với dữ liệu tính tay TP=7, FP=1, FN=3 pass)
+- [x] FR-21: Đánh giá F1 trích xuất và các chỉ số bổ sung (`macro_f1`, `doc_exact_match`, `null_rate`, `avg_similarity`) trong `scripts/eval.py`, `docs/evaluation.md`
+- [x] FR-22: Đánh giá tỷ lệ phát hiện lỗi hai chế độ + `err_precision`, `err_recall`, `err_f1`
+- [x] FR-23: Đo thời gian xử lý + `p95_ms`, `docs_per_sec` (`test_eval.py` pass)
 
 ### Phase 6: OCR + A
-- [x] FR-04: OCR chứng từ (`be/app/ocr/{base,tess,paddle}.py`, `test_ocr.py` pass với mock OCR; thiếu binary Tesseract & wheel PaddleOCR trên Python 3.14)
-- [x] FR-06: Phương pháp A (`be/app/ext/rules_a.json`, `be/app/ext/a.py`, `test_ext_a.py` pass) — chưa chạy thật trên `val` do thiếu OCR binary/wheel
+- [x] FR-04: OCR chứng từ (`be/app/ocr/{base,tess,paddle}.py`, `test_ocr.py` pass) — PaddleOCR 2.10.0 (`paddlepaddle==3.0.0`) đã cài và chạy thật trên máy mới; vẫn thiếu binary `tesseract.exe`
+- [x] FR-06: Phương pháp A (`be/app/ext/rules_a.json`, `be/app/ext/a.py`, `test_ext_a.py` pass) — chưa chạy A+Tesseract trên `val` do thiếu `tesseract.exe`; đã chạy chẩn đoán A+PaddleOCR trên `val` (`F1 = 0.584`) và `test` (`F1 = 0.614`)
 
 ### Phase 7: C (LLM)
 - [x] FR-08: Phương pháp C (`be/app/ext/c.py`, retry N lần, gán bbox, `NOT_IN_OCR`, `test_ext_c.py` pass với LLM mock) — chưa chạy API thật vì thiếu `CK_LLM_*`
 
 ### Phase 8: B (LayoutLMv3)
-- [x] FR-20: Viết `scripts/train_b.py` (BIO từ bbox ground-truth, train/val, lưu log) và `docs/training.md` — chờ chạy trên Colab GPU
-- [x] FR-07: Phương pháp B suy luận + cửa sổ trượt (`be/app/ext/b.py`, `test_ext_b.py` pass) — chờ checkpoint từ Colab
+- [x] FR-20: Huấn luyện `scripts/train_b.py` trên RTX 3050 6GB GPU (`logs/b_train.json`, `train_time_sec=71.59s`, `eval_f1=0.9970` tại epoch 4–5, `data/ckpt/layoutlmv3/best`)
+- [x] FR-07: Phương pháp B suy luận + cửa sổ trượt (`be/app/ext/b.py`, `test_ext_b.py` pass) — đã chạy suy luận thật trên `val` (`F1 = 0.952`) và `test` (`F1 = 0.944`)
 
 ### Phase 9: So sánh, kết
-- [x] FR-24: `scripts/compare.py`, trang chỉ xem `fe/src/pages/EvalPage.jsx`, `docs/ai-usage.md` — chờ đủ OCR/key/checkpoint để chạy so sánh thật trên `test`
-- [ ] Chạy so sánh thật A, B, C trên cùng tập `test` và hoàn thiện báo cáo kết quả thực nghiệm
+- [x] FR-24: `scripts/compare.py`, trang chỉ xem `fe/src/pages/EvalPage.jsx`, `docs/ai-usage.md`, `docs/report.md` — đã chạy `compare.py` trên `test`/`test_seen`/`test_unseen` cho B và A+PaddleOCR (`A+Tesseract` và `C` ở trạng thái `not_run`)
+- [ ] Chạy đủ A+Tesseract và C khi có `tesseract.exe` + `CK_LLM_*`, build lại FE khi có Node/npm, và commit/push sau khi được cấp quyền cộng tác viên GitHub
 
 ## Chặn
-- P6 (chạy OCR thật & đánh giá A trên `val`): Thiếu binary `tesseract.exe` trên Windows và `paddlepaddle` chưa có wheel cho Python 3.14 — cần cài Tesseract OCR và dùng Python 3.11/3.12 để chạy PaddleOCR thật.
-- P7 (chạy API LLM thật): Chưa cấu hình `CK_LLM_PROVIDER`, `CK_LLM_MODEL`, `CK_LLM_KEY` — cần người dùng chọn provider/model và cấp API key vào `.env`.
-- P8 (huấn luyện LayoutLMv3): Máy local không có GPU NVIDIA; cần người dùng chạy `scripts/train_b.py` trên Google Colab (nhánh `p8-train`), lưu checkpoint lên Drive và commit `logs/b_train.json`.
+- Git (commit/push): Workspace hiện tại giải nén không có `.git` và `git push --dry-run` với tài khoản Windows Credential Manager (`nguyenthinhuy04062006-droid`) bị từ chối `403 Permission denied` trên `khanhlinh616/EL_UTH_N10.git` — cần cấp quyền Collaborator hoặc đăng nhập đúng tài khoản có quyền ghi và cấu hình git local (`chipbong.616@gmail.com`).
+- P6 (Tesseract) & FE build: Máy thực nghiệm chưa cài `tesseract.exe` và `node`/`npm` — cần cài Tesseract OCR và Node.js để chạy A+Tesseract và `npm run build`.
+- P7 (API LLM thật): `.env` chưa có `CK_LLM_PROVIDER`, `CK_LLM_MODEL`, `CK_LLM_KEY` — cần người dùng chọn provider/model và cấp API key vào `.env`.
 
 ## Kết quả
-- (Chưa chạy đánh giá — sẽ cập nhật từ `evals`)
+Lấy từ bảng `evals` (`data/ck15.db`) trên máy RTX 3050 6GB (`seed=42`, `num_sets=60`, `noise=light`, `warmup_ms` tách riêng):
+
+| Tập | Phương pháp (OCR) | Trạng thái | F1 | Precision | Recall | Macro-F1 | Doc Exact | Err Det (Mode b) | False Alarm | Avg (ms) | Med (ms) | P95 (ms) | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `val` (21 doc) | B (`paddle`) | `done` | 0.952 | 0.952 | 0.952 | 0.936 | 61.9% | - | 14.3% | 1534.1 | 1559.6 | 2136.0 | `warmup=10520.6ms` |
+| `val` (21 doc) | A (`paddle`) | `done` | 0.584 | 0.678 | 0.513 | 0.570 | 19.0% | - | 100.0% | 1547.3 | 1571.4 | 2091.2 | Chẩn đoán OCR |
+| `test` (52 doc) | A (`tesseract`) | `not_run` | - | - | - | - | - | - | - | - | - | - | Thiếu `tesseract.exe` |
+| `test` (52 doc) | B (`paddle`) | `done` | 0.944 | 0.946 | 0.942 | 0.916 | 61.5% | 75.0% | 14.3% | 2819.8 | 2714.4 | 4960.6 | `warmup=18913.0ms` |
+| `test` (52 doc) | C (`paddle`) | `not_run` | - | - | - | - | - | - | - | - | - | - | Thiếu `CK_LLM_KEY` |
+| `test` (52 doc) | A (`paddle`) | `done` | 0.614 | 0.729 | 0.531 | 0.583 | 9.6% | 75.0% | 100.0% | 2876.9 | 2755.9 | 4240.1 | Chẩn đoán OCR |
+| `test_seen` (26 doc) | B (`paddle`) | `done` | 0.966 | 0.966 | 0.966 | 0.948 | 69.2% | 66.7% | 0.0% | 2121.7 | 1411.8 | 5004.3 | `tpl_0..2` |
+| `test_unseen` (26 doc) | B (`paddle`) | `done` | 0.922 | 0.926 | 0.918 | 0.884 | 53.8% | 100.0% | 25.0% | 1483.9 | 1464.4 | 2000.7 | `tpl_3` chưa thấy |
+
+- Chế độ (a) kiểm tra quy tắc trên ground truth của `test`: `4/4` lỗi phát hiện đúng (`detection_rate = 100%`, `err_f1 = 1.0`, `false_alarm_rate = 0.0%`).
+- Chi tiết báo cáo xem tại `docs/report.md`.

@@ -1,9 +1,16 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from eval import compute_extraction_f1, evaluate_error_detection, summarize_timings
+from eval import (
+    compute_extraction_f1,
+    evaluate_error_detection,
+    normalized_similarity,
+    summarize_timings,
+)
 
 
 def test_fr21_hand_calculated_f1():
@@ -31,6 +38,11 @@ def test_fr21_hand_calculated_f1():
     assert res["fn"] == 3
     assert abs(res["precision"] - 0.875) < 1e-9
     assert abs(res["recall"] - 0.7) < 1e-9
+    assert abs(res["null_rate"] - 0.2) < 1e-9
+    assert res["doc_exact_match"] == 0.0
+    assert 0.7 <= res["avg_similarity"] < 0.8
+    assert abs(res["macro_f1"] - 0.7) < 1e-9
+    assert normalized_similarity("abc", "abx") == pytest.approx(2.0 / 3.0)
 
 
 def test_fr22_error_detection_and_false_alarm():
@@ -122,12 +134,15 @@ def test_fr22_error_detection_and_false_alarm():
     )
     assert out["detection_rate"] == 1.0
     assert out["false_alarm_rate"] == 0.0
+    assert out["err_f1"] == 1.0
 
 
 def test_fr23_timing_summary_excludes_warmup():
-    stats = summarize_timings([10.0, 20.0, 30.0], warmup_ms=500.0)
-    assert stats["avg_ms"] == 20.0
-    assert stats["med_ms"] == 20.0
+    stats = summarize_timings([10.0, 20.0, 30.0, 40.0, 100.0], warmup_ms=500.0)
+    assert stats["avg_ms"] == 40.0
+    assert stats["med_ms"] == 30.0
+    assert stats["p95_ms"] == 100.0
     assert stats["min_ms"] == 10.0
-    assert stats["max_ms"] == 30.0
+    assert stats["max_ms"] == 100.0
+    assert stats["docs_per_sec"] == 25.0
     assert stats["warmup_ms"] == 500.0

@@ -27,28 +27,56 @@ from eval import (
 
 
 def _hw_info() -> dict[str, Any]:
+    import psutil
+
+    gpu = "none"
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            gpu = torch.cuda.get_device_name(0)
+    except ImportError:
+        pass
     return {
         "os": platform.platform(),
         "processor": platform.processor(),
+        "ram_gb": round(psutil.virtual_memory().total / (1024**3), 1),
+        "gpu": gpu,
         "python": platform.python_version(),
     }
+
+
+_METHOD_FATAL_CODES = {
+    "OCR_UNAVAILABLE",
+    "MODEL_B_MISSING",
+    "MODEL_B_UNAVAILABLE",
+    "LLM_NOT_CONFIGURED",
+    "UNSUPPORTED_PROVIDER",
+}
 
 
 def run_comparison(
     data_dir: Path,
     split: str = "test",
     db_url: str | None = None,
+    methods_filter: list[str] | None = None,
+    with_a_paddle: bool = False,
 ) -> list[dict[str, Any]]:
     cfg_db = db_url or get_settings().db_url
     splits = json.loads((data_dir / "splits.json").read_text(encoding="utf-8"))
     set_ids: list[str] = splits.get(split, [])
     hw = _hw_info()
 
-    methods = [
+    methods: list[tuple[str, str, Any, Any]] = [
         ("A", "tesseract", RuleExtractor(), run_tesseract),
         ("B", "paddle", LayoutLMv3Extractor(), run_paddle),
         ("C", "paddle", LLMExtractor(), run_paddle),
     ]
+    if methods_filter:
+        allowed = {m.upper() for m in methods_filter}
+        methods = [m for m in methods if m[0] in allowed]
+    if with_a_paddle:
+        methods.append(("A", "paddle", RuleExtractor(), run_paddle))
 
     results: list[dict[str, Any]] = []
     for method_name, ocr_name, extractor, ocr_fn in methods:
@@ -65,10 +93,33 @@ def run_comparison(
 
                 for d_idx, (dtype_str, doc_gt) in enumerate(gt["docs"].items()):
                     t0 = time.perf_counter()
-                    ocr_data, _ = ocr_fn(doc_gt["image_path"], "image/png", 200)
-                    extracted = extractor.extract(
-                        DocType(dtype_str), ocr_data, [doc_gt["image_path"]]
-                    )
+                    try:
+                        ocr_data, _ = ocr_fn(doc_gt["image_path"], "image/png", 200)
+                        extracted = extractor.extract(
+                            DocType(dtype_str), ocr_data, [doc_gt["image_path"]]
+                        )
+                    except AppError as exc:
+                        if exc.code in _METHOD_FATAL_CODES:
+                            raise
+                        has_extract_err = True
+                        f1_records.append(
+                            {
+                                "doc_type": dtype_str,
+                                "template": gt["template"],
+                                "status": "error",
+                                "gt_fields": doc_gt["fields"],
+                                "pred_fields": {},
+                            }
+                        )
+                        pred_docs_for_val[dtype_str] = {
+                            "doc_id": dtype_str,
+                            "status": "error",
+                            "fields": {},
+                            "items": [],
+                            "norm_ok": {},
+                        }
+                        continue
+
                     elapsed_ms = (time.perf_counter() - t0) * 1000.0
                     if s_idx == 0 and d_idx == 0:
                         warmup_ms = elapsed_ms
@@ -144,10 +195,17 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--data-dir", type=Path, default=Path("data/synth"))
     p.add_argument("--split", default="test")
+    p.add_argument("--methods", nargs="*", default=None)
+    p.add_argument("--with-a-paddle", action="store_true")
     args = p.parse_args()
-    rows = run_comparison(args.data_dir, split=args.split)
+    rows = run_comparison(
+        args.data_dir,
+        split=args.split,
+        methods_filter=args.methods,
+        with_a_paddle=args.with_a_paddle,
+    )
     for r in rows:
-        print(r["method"], r["status"], r.get("f1"), r.get("note") or "")
+        print(r["method"], r["ocr_engine"], r["status"], r.get("f1"), r.get("note") or "")
 
 
 if __name__ == "__main__":
