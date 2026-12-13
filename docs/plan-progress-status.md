@@ -74,6 +74,7 @@
 - [x] F2: Sửa `FileResponse` trả `content_disposition_type="inline"` kèm `Content-Type` đúng, không tải về khi xem trước
 - [x] F3: Gom mã lỗi tiếng Việt `(message, fix)` ở `be/app/core/errors.py`, API trả `{code, message, fix}`, FE hiện đủ và khóa nút khi thiếu Tesseract/CKPT/LLM key (`/api/capabilities`)
 - [x] F4: Khắc phục "luôn 0 lỗi" — nguyên nhân đứt ở tầng OCR/Ext (`a.py` trước đây trả `raw_items=[]` và chỉ khớp cùng dòng, bỏ qua PDF text layer) và tầng Val (`req.py` bỏ qua khi `items=[]`, `qty.py`/`wt.py` im lặng khi trường `null`, FE hiển thị "Không phát hiện lỗi" cả khi chưa chạy). Đã bổ sung đọc lớp chữ PDF trực tiếp (`pymupdf`), tách dòng/cột bằng không gian & đồng nghĩa Anh/Việt, cảnh báo `UNCOMPARED`, lỗi `NOT_DOC`, và kiểm chứng trên 2 template mới + `samples/files`.
+- [x] F5: Giao diện nền trắng tối giản, token CSS (`#4f46e5`), icon `lucide-react`, nút phân đoạn phương pháp, danh sách lỗi & hàng gọn. Tham khảo bố cục: `https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/ollama/DESIGN.md` (đã xóa khỏi `.cache/`).
 
 ## Chặn
 - Git (commit/push): Workspace hiện tại giải nén không có `.git` và `git push --dry-run` với tài khoản Windows Credential Manager (`nguyenthinhuy04062006-droid`) bị từ chối `403 Permission denied` trên `khanhlinh616/EL_UTH_N10.git` — cần cấp quyền Collaborator hoặc đăng nhập đúng tài khoản có quyền ghi và cấu hình git local (`chipbong.616@gmail.com`).

@@ -1,3 +1,16 @@
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  Edit3,
+  Lock,
+  Minus,
+  Play,
+  Plus,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   decideSet,
@@ -17,6 +30,12 @@ const DOC_LABELS = {
   packing_list: "Packing List",
   bill_of_lading: "Vận đơn",
 };
+
+const METHODS = [
+  { id: "A", label: "A · Rule", ocr: "tesseract" },
+  { id: "B", label: "B · LayoutLMv3", ocr: "paddle" },
+  { id: "C", label: "C · LLM", ocr: "paddle" },
+];
 
 export default function DetailPage({ setId, onBack }) {
   const [detail, setDetail] = useState(null);
@@ -70,7 +89,10 @@ export default function DetailPage({ setId, onBack }) {
       await startRun(setId, { method, ocrEngine, overwriteManual });
       await loadDetail();
     } catch (e) {
-      if (e.code === "MANUAL_EDITS_EXIST" && window.confirm("Đã có chỉnh sửa thủ công. Chạy lại sẽ ghi đè. Tiếp tục?")) {
+      if (
+        e.code === "MANUAL_EDITS_EXIST" &&
+        window.confirm("Đã có chỉnh sửa thủ công. Chạy lại sẽ ghi đè. Tiếp tục?")
+      ) {
         await handleRun(true);
         return;
       }
@@ -143,8 +165,15 @@ export default function DetailPage({ setId, onBack }) {
     }
   }
 
-  if (loading) return <p>Đang tải chi tiết bộ chứng từ...</p>;
-  if (error) return <div className="alert-error">Lỗi: {error}</div>;
+  if (loading) return <p style={{ color: "var(--c-muted)" }}>Đang tải chi tiết bộ chứng từ...</p>;
+  if (error) {
+    return (
+      <div className="alert-error">
+        <AlertCircle size={16} />
+        <span>{error}</span>
+      </div>
+    );
+  }
   if (!detail) return null;
 
   const isEditable = detail.status === "review" || detail.status === "rejected";
@@ -167,31 +196,45 @@ export default function DetailPage({ setId, onBack }) {
 
   return (
     <div>
-      <div className="card" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
-        <div>
-          <button type="button" className="btn" onClick={onBack} style={{ marginRight: "0.75rem" }}>
-            ← Danh sách
+      <div
+        className="card"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "0.75rem",
+          alignItems: "center",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+          <button type="button" className="btn" onClick={onBack}>
+            <ArrowLeft size={15} />
+            Danh sách
           </button>
-          <strong>#{detail.id} — {detail.name || "Không tên"}</strong>{" "}
+          <strong>#{detail.id} · {detail.name || "Không tên"}</strong>
           <StatusBadge status={detail.status} />
         </div>
+
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
-          <select
-            value={method}
-            onChange={(e) => {
-              const m = e.target.value;
-              setMethod(m);
-              setOcrEngine(m === "A" ? "tesseract" : "paddle");
-            }}
-          >
-            <option value="A">Phương pháp A (Regex/Rule)</option>
-            <option value="B">Phương pháp B (LayoutLMv3)</option>
-            <option value="C">Phương pháp C (LLM)</option>
-          </select>
-          <select value={ocrEngine} onChange={(e) => setOcrEngine(e.target.value)}>
-            <option value="tesseract">Tesseract</option>
-            <option value="paddle">PaddleOCR</option>
-          </select>
+          <div className="segmented" role="group" aria-label="Chọn phương pháp">
+            {METHODS.map((m) => {
+              const locked = caps?.methods?.[m.id] && !caps.methods[m.id].available;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`segmented-btn ${method === m.id ? "active" : ""}`}
+                  onClick={() => {
+                    setMethod(m.id);
+                    setOcrEngine(m.ocr);
+                  }}
+                >
+                  {locked && <Lock size={13} />}
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
           <button
             type="button"
             className="btn btn-primary"
@@ -203,6 +246,7 @@ export default function DetailPage({ setId, onBack }) {
             }
             onClick={() => handleRun(false)}
           >
+            <Play size={15} />
             {detail.status === "running" ? "Đang xử lý..." : "Xử lý"}
           </button>
         </div>
@@ -210,29 +254,21 @@ export default function DetailPage({ setId, onBack }) {
 
       {runBlockedReason && (
         <div className="alert-error">
-          <div><strong>{runBlockedReason.message}</strong></div>
-          {runBlockedReason.fix && (
-            <div style={{ fontSize: "0.86rem" }}>Cách xử lý: {runBlockedReason.fix}</div>
-          )}
+          <Lock size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <div><strong>{runBlockedReason.message}</strong></div>
+            {runBlockedReason.fix && <div>Cách xử lý: {runBlockedReason.fix}</div>}
+          </div>
         </div>
       )}
 
       {actionErr && (
         <div className="alert-error">
-          <div><strong>{actionErr.message}</strong></div>
-          {actionErr.fix && (
-            <div style={{ fontSize: "0.86rem" }}>Cách xử lý: {actionErr.fix}</div>
-          )}
-        </div>
-      )}
-
-      {detail.latest_run && (
-        <div className="card" style={{ fontSize: "0.88rem", color: "var(--c-muted)" }}>
-          Lần chạy mới nhất: <strong>{detail.latest_run.method}</strong> ({detail.latest_run.ocr_engine}) |
-          OCR: {detail.latest_run.ocr_ms?.toFixed(1) ?? "-"} ms |
-          Trích xuất: {detail.latest_run.ext_ms?.toFixed(1) ?? "-"} ms |
-          Kiểm tra: {detail.latest_run.val_ms?.toFixed(1) ?? "-"} ms |
-          Tổng: {detail.latest_run.total_ms?.toFixed(1) ?? "-"} ms
+          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <div><strong>{actionErr.message}</strong></div>
+            {actionErr.fix && <div>Cách xử lý: {actionErr.fix}</div>}
+          </div>
         </div>
       )}
 
@@ -247,19 +283,23 @@ export default function DetailPage({ setId, onBack }) {
               setSelectedFieldId(null);
             }}
           >
-            {DOC_LABELS[d.doc_type] || d.doc_type} ({d.orig_name})
+            {DOC_LABELS[d.doc_type] || d.doc_type} · {d.orig_name}
           </button>
         ))}
       </div>
 
       <div className="split-grid">
         <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.5rem" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
             <strong>Chứng từ gốc</strong>
-            <div style={{ display: "flex", gap: "0.4rem" }}>
-              <button type="button" className="btn" onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}>-</button>
-              <span>{Math.round(zoom * 100)}%</span>
-              <button type="button" className="btn" onClick={() => setZoom((z) => Math.min(2, z + 0.25))}>+</button>
+            <div style={{ display: "flex", gap: "0.35rem", alignItems: "center" }}>
+              <button type="button" className="btn" onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}>
+                <Minus size={14} />
+              </button>
+              <span style={{ fontSize: "0.85rem", color: "var(--c-muted)" }}>{Math.round(zoom * 100)}%</span>
+              <button type="button" className="btn" onClick={() => setZoom((z) => Math.min(2, z + 0.25))}>
+                <Plus size={14} />
+              </button>
             </div>
           </div>
           {activeDoc ? (
@@ -267,7 +307,7 @@ export default function DetailPage({ setId, onBack }) {
               <iframe
                 title={activeDoc.orig_name}
                 src={getDocFileUrl(detail.id, activeDoc.id)}
-                style={{ width: "100%", height: "600px", border: "none" }}
+                style={{ width: "100%", height: "620px", border: "1px solid var(--c-line)", borderRadius: "8px" }}
               />
             ) : (
               <div className="viewer-box">
@@ -290,112 +330,97 @@ export default function DetailPage({ setId, onBack }) {
               </div>
             )
           ) : (
-            <p>Chưa có chứng từ.</p>
-          )}
-          {selectedField && !selectedField.bbox && (
-            <p style={{ fontSize: "0.82rem", color: "var(--c-muted)" }}>
-              Trường đang chọn không có bounding box.
-            </p>
+            <p style={{ color: "var(--c-muted)" }}>Chưa có chứng từ.</p>
           )}
         </div>
 
         <div>
           <div className="card">
-            <h3>Trường trích xuất</h3>
+            <h3 style={{ marginTop: 0, fontSize: "1rem" }}>Trường trích xuất</h3>
             {docFields.length === 0 ? (
-              <p>Chưa có kết quả trích xuất. Hãy bấm &ldquo;Xử lý&rdquo;.</p>
+              <p style={{ color: "var(--c-muted)" }}>Chưa có kết quả trích xuất. Bấm &ldquo;Xử lý&rdquo;.</p>
             ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Trường</th>
-                    <th>Giá trị</th>
-                    <th>Độ tin cậy</th>
-                    <th>Nguồn</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {docFields.map((f) => (
-                    <tr
-                      key={f.id}
-                      className={selectedFieldId === f.id ? "row-selected" : ""}
-                      onClick={() => setSelectedFieldId(f.id)}
-                    >
-                      <td>{f.key}</td>
-                      <td>
-                        {editingFieldId === f.id ? (
-                          <div style={{ display: "flex", gap: "0.3rem" }}>
-                            <input
-                              value={editVal}
-                              onChange={(e) => setEditVal(e.target.value)}
-                              onClick={(e) => e.stopPropagation()}
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-primary"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleSaveField(f.id);
-                              }}
-                            >
-                              Lưu
-                            </button>
-                          </div>
-                        ) : f.val_cur === null ? (
-                          <span className="null-val">(trống)</span>
-                        ) : (
-                          <span>
-                            {f.val_cur}
-                            {f.unit ? ` ${f.unit}` : ""}
-                            {f.raw_text && f.raw_text !== f.val_cur && (
-                              <div style={{ fontSize: "0.78rem", color: "var(--c-muted)" }}>
-                                Gốc: {f.raw_text}
-                              </div>
-                            )}
-                          </span>
+              <div>
+                {docFields.map((f) => (
+                  <div
+                    key={f.id}
+                    className={`field-row ${selectedFieldId === f.id ? "row-selected" : ""}`}
+                    onClick={() => setSelectedFieldId(f.id)}
+                  >
+                    <div style={{ minWidth: "120px" }}>
+                      <div style={{ fontWeight: 500, fontSize: "0.875rem" }}>{f.key}</div>
+                      <div style={{ fontSize: "0.75rem", color: "var(--c-muted)" }}>
+                        {f.source === "manual" ? "Thủ công" : "Mô hình"}
+                        {f.conf != null ? ` · ${Math.round(f.conf * 100)}%` : ""}
+                      </div>
+                    </div>
+                    <div style={{ flex: 1, textAlign: "right" }}>
+                      {editingFieldId === f.id ? (
+                        <div style={{ display: "inline-flex", gap: "0.35rem" }}>
+                          <input
+                            value={editVal}
+                            onChange={(e) => setEditVal(e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSaveField(f.id);
+                            }}
+                          >
+                            Lưu
+                          </button>
+                        </div>
+                      ) : f.val_cur === null ? (
+                        <span className="null-val">(trống)</span>
+                      ) : (
+                        <span>
+                          {f.val_cur}
+                          {f.unit ? ` ${f.unit}` : ""}
+                        </span>
+                      )}
+                    </div>
+                    {isEditable && editingFieldId !== f.id && (
+                      <div style={{ display: "flex", gap: "0.25rem" }}>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: "0.3rem 0.45rem" }}
+                          title="Sửa"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingFieldId(f.id);
+                            setEditVal(f.val_cur ?? "");
+                          }}
+                        >
+                          <Edit3 size={13} />
+                        </button>
+                        {f.source === "manual" && (
+                          <button
+                            type="button"
+                            className="btn"
+                            style={{ padding: "0.3rem 0.45rem" }}
+                            title="Khôi phục"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRestore(f.id);
+                            }}
+                          >
+                            <RotateCcw size={13} />
+                          </button>
                         )}
-                      </td>
-                      <td>{f.conf != null ? `${Math.round(f.conf * 100)}%` : "-"}</td>
-                      <td>{f.source === "manual" ? "Thủ công" : "Mô hình"}</td>
-                      <td>
-                        {isEditable && (
-                          <div style={{ display: "flex", gap: "0.3rem" }}>
-                            <button
-                              type="button"
-                              className="btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingFieldId(f.id);
-                                setEditVal(f.val_cur ?? "");
-                              }}
-                            >
-                              Sửa
-                            </button>
-                            {f.source === "manual" && (
-                              <button
-                                type="button"
-                                className="btn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRestore(f.id);
-                                }}
-                              >
-                                Khôi phục
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
             )}
 
             {docItems.length > 0 && (
               <>
-                <h4 style={{ marginTop: "1rem" }}>Dòng hàng</h4>
+                <h4 style={{ marginTop: "1rem", fontSize: "0.95rem" }}>Dòng hàng</h4>
                 <table>
                   <thead>
                     <tr>
@@ -432,62 +457,62 @@ export default function DetailPage({ setId, onBack }) {
           </div>
 
           <div className="card">
-            <h3>Lỗi kiểm tra ({openIssues.length} đang mở)</h3>
-            {!detail.latest_run || detail.status === "new" || detail.status === "running" || detail.status === "error" ? (
-              <p>Chưa kiểm tra — Hãy bấm &ldquo;Xử lý&rdquo; để trích xuất và kiểm tra.</p>
+            <h3 style={{ marginTop: 0, fontSize: "1rem" }}>Lỗi kiểm tra ({openIssues.length} đang mở)</h3>
+            {!detail.latest_run ||
+            detail.status === "new" ||
+            detail.status === "running" ||
+            detail.status === "error" ? (
+              <p style={{ color: "var(--c-muted)", margin: 0 }}>
+                Chưa kiểm tra — Bấm &ldquo;Xử lý&rdquo; để trích xuất và đối chiếu.
+              </p>
             ) : detail.issues.length === 0 && detail.fields.length > 0 ? (
-              <p>0 lỗi — Đã kiểm tra xong, các trường và đối chiếu đều khớp.</p>
+              <p style={{ color: "var(--c-ok)", margin: 0 }}>
+                0 lỗi — Đã kiểm tra xong, các trường và đối chiếu đều khớp.
+              </p>
             ) : detail.issues.length === 0 ? (
-              <p>Chưa kiểm tra — Chưa có dữ liệu trường để đối chiếu.</p>
+              <p style={{ color: "var(--c-muted)", margin: 0 }}>
+                Chưa kiểm tra — Chưa có dữ liệu trường để đối chiếu.
+              </p>
             ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Mã</th>
-                    <th>Mức độ</th>
-                    <th>Chi tiết</th>
-                    <th>Trạng thái</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {detail.issues.map((iss) => (
-                    <tr key={iss.id} onClick={() => handleSelectIssue(iss)} style={{ cursor: "pointer" }}>
-                      <td><code>{iss.code}</code></td>
-                      <td>
-                        <span className={`badge ${iss.severity === "error" ? "badge-error" : "badge-warning"}`}>
-                          {iss.severity === "error" ? "Lỗi" : "Cảnh báo"}
-                        </span>
-                      </td>
-                      <td>
-                        {iss.message}
-                        {(iss.val_left || iss.val_right) && (
-                          <div style={{ fontSize: "0.78rem", color: "var(--c-muted)" }}>
-                            {iss.val_left} vs {iss.val_right}
-                          </div>
-                        )}
-                      </td>
-                      <td>{iss.status === "open" ? "Mở" : "Đã hết"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div>
+                {detail.issues.map((iss) => (
+                  <div
+                    key={iss.id}
+                    className={`issue-item ${iss.severity === "error" ? "is-error" : "is-warning"}`}
+                    onClick={() => handleSelectIssue(iss)}
+                  >
+                    {iss.severity === "error" ? (
+                      <AlertCircle size={16} color="var(--c-err)" style={{ flexShrink: 0, marginTop: 2 }} />
+                    ) : (
+                      <AlertTriangle size={16} color="var(--c-warn)" style={{ flexShrink: 0, marginTop: 2 }} />
+                    )}
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: "0.875rem", fontWeight: 500 }}>{iss.message}</div>
+                      <div style={{ fontSize: "0.78rem", color: "var(--c-muted)" }}>
+                        {iss.code} · {iss.status === "open" ? "Mở" : "Đã hết"}
+                        {(iss.val_left || iss.val_right) ? ` · ${iss.val_left} vs ${iss.val_right}` : ""}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 
           <div className="card">
-            <h3>Xác nhận / Từ chối</h3>
+            <h3 style={{ marginTop: 0, fontSize: "1rem" }}>Xác nhận / Từ chối</h3>
             {detail.status === "confirmed" ? (
-              <div>
-                <p>Bộ chứng từ đã được xác nhận (chỉ xem). Ghi chú: {detail.note || "(không)"}</p>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                <span style={{ fontSize: "0.875rem" }}>Đã xác nhận. Ghi chú: {detail.note || "(không)"}</span>
                 <button type="button" className="btn" onClick={handleReopen}>Mở lại</button>
               </div>
             ) : detail.status === "rejected" ? (
-              <div>
-                <p>Bộ chứng từ đã bị từ chối. Lý do: {detail.note}</p>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                <span style={{ fontSize: "0.875rem" }}>Đã từ chối. Lý do: {detail.note}</span>
                 <button type="button" className="btn" onClick={handleReopen}>Mở lại</button>
               </div>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                 <textarea
                   rows={2}
                   placeholder="Ghi chú / lý do (bắt buộc khi từ chối hoặc xác nhận khi còn lỗi)"
@@ -501,6 +526,7 @@ export default function DetailPage({ setId, onBack }) {
                     disabled={detail.status !== "review"}
                     onClick={() => handleDecision("confirmed")}
                   >
+                    <Check size={15} />
                     Xác nhận
                   </button>
                   <button
@@ -509,6 +535,7 @@ export default function DetailPage({ setId, onBack }) {
                     disabled={detail.status !== "review"}
                     onClick={() => handleDecision("rejected")}
                   >
+                    <X size={15} />
                     Từ chối
                   </button>
                 </div>
