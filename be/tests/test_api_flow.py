@@ -174,6 +174,13 @@ def test_full_pipeline_review_edit_confirm_reopen_and_openapi(client):
     caps = c.get("/api/capabilities")
     assert caps.status_code == 200
     assert "methods" in caps.json()
+    rules = c.get("/api/rules")
+    assert rules.status_code == 200
+    assert len(rules.json()["required_docs"]) == 3
+    assert len(rules.json()["issue_explanations"]) >= 10
+    metrics = c.get("/api/metrics")
+    assert metrics.status_code == 200
+    assert "items" in metrics.json()
 
     sid = c.post("/api/sets", json={"name": "Lot-Flow"}).json()["id"]
     png = _png_bytes()

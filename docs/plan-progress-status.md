@@ -1,5 +1,22 @@
 # Tiến độ dự án CargoLens
 
+## Monitor Workflow
+
+```mermaid
+flowchart LR
+    U["Upload PDF/Ảnh (FR-01)"] --> VFILE["Kiểm tra định dạng & dung lượng"]
+    VFILE -->|Hợp lệ| PDFTXT{"PDF có lớp chữ?"}
+    PDFTXT -->|Có| TEXT["Đọc trực tiếp PyMuPDF"]
+    PDFTXT -->|Không / Ảnh| OCR["Tesseract / PaddleOCR (FR-04)"]
+    TEXT --> EXT["Trích xuất A / B / C (FR-05..08)"]
+    OCR --> EXT
+    EXT -->|< 50% trường chính| NOTDOC["Báo lỗi NOT_DOC"]
+    EXT -->|Đủ trường chính| VAL["Kiểm tra FR-09..12 (req, qty, wt, cons)"]
+    VAL --> ISSUES["Ghi nhận lỗi & UNCOMPARED (FR-13)"]
+    ISSUES --> REV["Xem / Sửa / Xác nhận trên Web (FR-14..16)"]
+    REV --> EVAL["Đánh giá & Biểu đồ evals (FR-21..24)"]
+```
+
 ## HW
 - **Máy dev chính (local)**:
   - OS: Microsoft Windows NT 10.0.26100.0 (Windows 11)

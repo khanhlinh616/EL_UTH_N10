@@ -26,6 +26,15 @@ export function getCapabilities() {
   return request("/capabilities");
 }
 
+export function getRules() {
+  return request("/rules");
+}
+
+export function getMetrics(split = "") {
+  const qs = split ? `?split=${encodeURIComponent(split)}` : "";
+  return request(`/metrics${qs}`);
+}
+
 export function listSets(status = "") {
   const qs = status ? `?status=${encodeURIComponent(status)}` : "";
   return request(`/sets${qs}`);
