@@ -5,7 +5,7 @@
 Hóa đơn, packing list, vận đơn.
 
 [![Architecture](https://img.shields.io/badge/Architecture-Modular%20Monolith-blue.svg)](#)
-[![Backend](https://img.shields.io/badge/Backend-Python%203.14%20%7C%20FastAPI-brightgreen.svg)](#)
+[![Backend](https://img.shields.io/badge/Backend-Python%203.12%20%7C%20FastAPI-brightgreen.svg)](#)
 [![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20Vite-61dafb.svg)](#)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](#)
 
@@ -13,10 +13,12 @@ Hóa đơn, packing list, vận đơn.
 
 CargoLens tự động hóa việc trích xuất trường theo schema từ bộ chứng từ logistics giả lập/ẩn danh, áp dụng quy tắc kiểm tra bắt buộc và đối chiếu số lượng, trọng lượng giữa các chứng từ, đồng thời hỗ trợ người dùng xem, sửa và xác nhận kết quả trên giao diện web.
 
+Giao diện web gồm 3 mục: **Bộ chứng từ** (tạo bộ, tải file, xem ảnh/PDF và sửa/xác nhận trường), **Quy tắc & Lỗi** (trường bắt buộc, đối chiếu chéo, giải thích mã lỗi) và **Biểu đồ đánh giá** (F1, tỷ lệ phát hiện lỗi, thời gian xử lý từ `evals`).
+
 Ba phương pháp trích xuất được triển khai và so sánh trên cùng tập dữ liệu và chỉ số (F1 trích xuất, tỷ lệ phát hiện lỗi, thời gian xử lý):
-- **A**: Tesseract + regex và rule (baseline).
-- **B**: PaddleOCR + LayoutLMv3 fine-tune.
-- **C**: PaddleOCR + LLM API xuất JSON theo schema.
+- **A**: PyMuPDF (PDF lớp chữ) / Tesseract (ảnh, scan) + regex, quan hệ không gian và tiêu đề cột (baseline).
+- **B**: PyMuPDF / PaddleOCR + LayoutLMv3 fine-tune.
+- **C**: PyMuPDF / PaddleOCR + LLM API xuất JSON theo schema.
 
 ## 2. Cấu trúc thư mục
 
@@ -38,9 +40,9 @@ EL_N10/
 
 ## 3. Yêu cầu môi trường
 
-- Python 3.14+ (venv)
+- Python 3.12+ (khuyến nghị dùng Python 3.12 nếu cài PaddleOCR)
 - Node.js 26+ / npm 11+
-- Tesseract OCR / PaddleOCR (tùy phương pháp, cấu hình theo phần cứng)
+- PyMuPDF (đọc PDF lớp chữ trực tiếp), Tesseract OCR / PaddleOCR (cho ảnh và PDF scan)
 
 ## 4. Cài đặt và biến môi trường
 
@@ -67,14 +69,18 @@ cp .env.example .env
 
 ## 5. Khởi chạy và kiểm thử
 
-```bash
-# Cài đặt môi trường dev Python (Windows)
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r be/requirements-dev.txt
+```powershell
+# Cài đặt môi trường Python (Windows)
+py -3.12 -m venv .venv312
+.\.venv312\Scripts\python.exe -m pip install -r be/requirements.txt
 
 # Kiểm tra lint và test
-.\.venv\Scripts\ruff.exe check .
-.\.venv\Scripts\pytest.exe
+.\.venv312\Scripts\ruff.exe check .
+.\.venv312\Scripts\pytest.exe -q
+
+# Khởi chạy Backend (port 8000) & Frontend (port 5173)
+.\.venv312\Scripts\uvicorn.exe app.main:app --app-dir be --host 127.0.0.1 --port 8000 --reload
+cd fe; npm.cmd install; npm.cmd run dev
 ```
 
 ## 6. Git và đóng góp

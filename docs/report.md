@@ -70,14 +70,13 @@ Ghi chú trạng thái `not_run`:
 ## 4. Limitations
 
 - **Dữ liệu giả lập**: Toàn bộ kết quả đánh giá trên 60 bộ chứng từ giả lập (35/7/18) với 4 template; không thể suy rộng trực tiếp sang chứng từ thực tế có bố cục và nhiễu phức tạp hơn.
-- **Trích xuất dòng hàng chưa hoàn thiện ở A và B**: `RuleExtractor` và `LayoutLMv3Extractor` hiện mới trích xuất trường mức chứng từ (`raw_items=[]`), chưa tách bảng dòng hàng (`items`), làm giảm tỷ lệ phát hiện lỗi `QTY_MISMATCH`/`AMT_MISMATCH` ở chế độ (b).
+- **Trích xuất dòng hàng ở Phương pháp B**: Tại thời điểm chạy bảng so sánh trên (`evals`), cả A và B chưa tách bảng dòng hàng (`items`). Sau đó `RuleExtractor` (Phương pháp A) đã được nâng cấp bổ sung đọc lớp chữ PDF trực tiếp, trích xuất theo quan hệ không gian và tiêu đề cột cho bảng dòng hàng; `LayoutLMv3Extractor` (Phương pháp B) hiện vẫn chỉ trích xuất trường mức chứng từ (`raw_items=[]`).
 - **Chưa chạy đủ cả 3 phương pháp chuẩn trên tập `test`**:
   - Phương pháp A với Tesseract chưa chạy do máy thực nghiệm chưa cài `tesseract.exe` (mới có số liệu chẩn đoán `A + PaddleOCR`).
   - Phương pháp C (LLM) chưa chạy do thiếu `CK_LLM_PROVIDER`, `CK_LLM_MODEL`, `CK_LLM_KEY` trong `.env`.
-- **Frontend build**: Máy thực nghiệm chưa cài `node`/`npm` nên chưa chạy lại `npm run build` từ mã nguồn (thư mục `fe/dist` hiện có từ gói nguồn trước đó).
 
 ## 5. Future Improvements
 
 - Cài `tesseract.exe` và cấu hình `CK_LLM_*` để chạy lại `scripts/compare.py --split test` đầy đủ cho cả A (Tesseract), B (LayoutLMv3) và C (LLM) trên cùng điều kiện phần cứng.
-- Bổ sung tách bảng dòng hàng (`items`) cho Phương pháp A (dựa trên cột tiêu đề và tọa độ x) và Phương pháp B (gom hàng theo tọa độ y + nhãn BIO cho cột dòng hàng).
+- Bổ sung tách bảng dòng hàng (`items`) cho Phương pháp B (gom hàng theo tọa độ y + nhãn BIO cho cột dòng hàng).
 - Thử nghiệm dữ liệu nhiều mức nhiễu (`medium`) và nhiều trang PDF hơn để kiểm tra cơ chế cửa sổ trượt của Phương pháp B và độ ổn định của Phương pháp C.
