@@ -45,10 +45,11 @@ def _default_llm_caller(prompt: str, model: str, temperature: float, timeout_sec
     if provider == "gemini":
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model}:generateContent?key={api_key}"
+            f"{model}:generateContent"
         )
         resp = httpx.post(
             url,
+            headers={"x-goog-api-key": api_key},
             json={
                 "contents": [{"parts": [{"text": prompt}]}],
                 "generationConfig": {
