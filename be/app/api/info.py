@@ -23,17 +23,20 @@ _ISSUE_GUIDE: dict[RuleCode, tuple[str, str, str]] = {
     ),
     RuleCode.QTY_MISMATCH: (
         "Lệch số lượng hoặc số kiện",
-        "Tổng số lượng dòng hàng giữa hóa đơn và packing list, hoặc số kiện giữa packing list và vận đơn không khớp.",
+        "Tổng số lượng dòng hàng giữa hóa đơn và packing list, "
+        "hoặc số kiện giữa packing list và vận đơn không khớp.",
         "Đối chiếu lại số lượng/số kiện trên từng chứng từ và sửa đúng thực tế.",
     ),
     RuleCode.UNIT_MISMATCH: (
         "Khác đơn vị tính số lượng",
-        "Hóa đơn và packing list dùng đơn vị số lượng khác nhau nên không đối chiếu trực tiếp được.",
+        "Hóa đơn và packing list dùng đơn vị số lượng khác nhau "
+        "nên không đối chiếu trực tiếp được.",
         "Kiểm tra lại đơn vị tính (ví dụ pcs, box, kg) trên hai chứng từ.",
     ),
     RuleCode.WT_MISMATCH: (
         "Lệch trọng lượng hoặc tịnh lớn hơn cả bì",
-        "Tổng trọng lượng cả bì giữa packing list và vận đơn lệch vượt dung sai (0.5 kg hoặc 1%), hoặc trọng lượng tịnh lớn hơn cả bì.",
+        "Tổng trọng lượng cả bì giữa packing list và vận đơn lệch vượt dung sai "
+        "(0.5 kg hoặc 1%), hoặc trọng lượng tịnh lớn hơn cả bì.",
         "Kiểm tra lại đơn vị (g/kg/lb/tấn) và số liệu net/gross weight trên chứng từ.",
     ),
     RuleCode.AMT_MISMATCH: (
@@ -88,7 +91,8 @@ def get_rules():
         {
             "group": "Đối chiếu số lượng (FR-10)",
             "rules": [
-                "So sánh tổng số lượng và từng dòng hàng (theo mô tả) giữa Hóa đơn và Packing List (dung sai mặc định: 0).",
+                "So sánh tổng số lượng và từng dòng hàng (theo mô tả) "
+                "giữa Hóa đơn và Packing List (dung sai mặc định: 0).",
                 "So sánh tổng số kiện (total_packages) giữa Packing List và Vận đơn.",
                 "Nếu khác đơn vị tính giữa hai chứng từ → cảnh báo UNIT_MISMATCH (không quy đổi).",
             ],
@@ -97,15 +101,19 @@ def get_rules():
             "group": "Đối chiếu trọng lượng (FR-11)",
             "rules": [
                 "Quy đổi mọi trọng lượng (g, kg, lb, tấn/MT) về kg trước khi so sánh.",
-                "Kiểm tra trọng lượng tịnh ≤ trọng lượng cả bì (net_wt ≤ gross_wt) ở từng dòng và tổng.",
-                "So tổng trọng lượng cả bì giữa Packing List và Vận đơn (dung sai mặc định: max(0.5 kg, 1%)).",
+                "Kiểm tra trọng lượng tịnh ≤ trọng lượng cả bì "
+                "(net_wt ≤ gross_wt) ở từng dòng và tổng.",
+                "So tổng trọng lượng cả bì giữa Packing List và Vận đơn "
+                "(dung sai mặc định: max(0.5 kg, 1%)).",
             ],
         },
         {
             "group": "Kiểm tra nội bộ & định danh (FR-12)",
             "rules": [
-                "Hóa đơn: kiểm tra qty × unit_price = amount và tổng các dòng = total_amount (dung sai 0.01).",
-                "So khớp invoice_no, po_no giữa Hóa đơn và Packing List; shipper, consignee giữa Packing List và Vận đơn.",
+                "Hóa đơn: kiểm tra qty × unit_price = amount và tổng các dòng = "
+                "total_amount (dung sai 0.01).",
+                "So khớp invoice_no, po_no giữa Hóa đơn và Packing List; "
+                "shipper, consignee giữa Packing List và Vận đơn.",
             ],
         },
     ]
