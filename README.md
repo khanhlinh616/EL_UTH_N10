@@ -83,7 +83,15 @@ py -3.12 -m venv .venv312
 cd fe; npm.cmd install; npm.cmd run dev
 ```
 
-## 6. Git và đóng góp
+## 6. Cổng và endpoint
+
+| Thành phần | Port | URL | Ghi chú |
+|---|---:|---|---|
+| Frontend (React + Vite) | `5173` | `http://localhost:5173` | Giao diện web; proxy `/api` sang port `8000` |
+| Backend (FastAPI) | `8000` | `http://127.0.0.1:8000` | API `/api/*` |
+| OpenAPI / Swagger | `8000` | `http://127.0.0.1:8000/docs` | Tài liệu API tự sinh |
+
+## 7. Git và đóng góp
 
 - Nhánh làm việc theo phase: `p<N>-<slug>` tách từ `main`.
 - Commit theo Conventional Commits: `<type>(<fr|p>): <động từ> <việc>`.
