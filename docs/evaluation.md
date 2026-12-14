@@ -28,3 +28,12 @@
 - Thống kê gồm: `avg_ms`, `med_ms`, `p95_ms` (phân vị 95), `min_ms`, `max_ms`, `docs_per_sec` (thông lượng tài liệu/giây).
 - Lần chạy khởi động (nạp mô hình) tách riêng, không tính vào thống kê trung bình/trung vị.
 - Lưu kèm cấu hình, seed và thông tin phần cứng vào bảng `evals`.
+
+## Bảng so sánh phương pháp
+<!-- EVAL_TABLE_START -->
+| Phương pháp | OCR | Tập | F1 | Precision | Recall | Phát hiện lỗi | TB (ms) | Trạng thái |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| A | tesseract | test_unseen | 0.149 | 0.226 | 0.112 | 100.0% | 325.0 | Đã chạy |
+| B | paddle | test_unseen | 0.000 | 0.000 | 0.000 | 0.0% | - | Đã chạy |
+| C | paddle | test_unseen | 0.000 | 0.000 | 0.000 | 0.0% | - | Đã chạy |
+<!-- EVAL_TABLE_END -->
