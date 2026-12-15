@@ -1,4 +1,4 @@
-"""FR-04: PaddleOCR runner with direct PDF text-layer support."""
+"""FR-04: PaddleOCR runner with direct PDF text-layer support (PaddleOCR 2.x & 3.x)."""
 
 import os
 import time
@@ -20,6 +20,7 @@ def _get_paddle():
     global _PADDLE_INSTANCE
     if _PADDLE_INSTANCE is not None:
         return _PADDLE_INSTANCE
+    os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
     try:
         from paddleocr import PaddleOCR
     except ImportError as exc:
@@ -31,9 +32,30 @@ def _get_paddle():
             alt="Tesseract",
         ) from exc
 
-    use_gpu = os.getenv("CK_PADDLE_USE_GPU", "false").lower() == "true"
     try:
-        _PADDLE_INSTANCE = PaddleOCR(use_angle_cls=True, lang="en", use_gpu=use_gpu, show_log=False)
+        # PaddleOCR 3.x API (disable mkldnn to avoid Paddle 3.3 PIR oneDNN NotImplementedError)
+        _PADDLE_INSTANCE = PaddleOCR(
+            lang="en",
+            use_doc_orientation_classify=False,
+            use_doc_unwarping=False,
+            use_textline_orientation=False,
+            enable_mkldnn=False,
+        )
+    except TypeError:
+        # Fallback for PaddleOCR 2.x API
+        use_gpu = os.getenv("CK_PADDLE_USE_GPU", "false").lower() == "true"
+        try:
+            _PADDLE_INSTANCE = PaddleOCR(
+                use_angle_cls=True, lang="en", use_gpu=use_gpu, show_log=False
+            )
+        except Exception as exc:
+            raise AppError(
+                "OCR_ENGINE_MISSING",
+                detail=f"PaddleOCR init failed: {exc}",
+                engine="PaddleOCR",
+                method="B/C",
+                alt="Tesseract",
+            ) from exc
     except Exception as exc:
         raise AppError(
             "OCR_ENGINE_MISSING",
@@ -43,6 +65,24 @@ def _get_paddle():
             alt="Tesseract",
         ) from exc
     return _PADDLE_INSTANCE
+
+
+def _extract_lines_from_paddle(ocr: Any, arr: Any) -> list[tuple[list[list[float]], str, float]]:
+    if hasattr(ocr, "predict"):
+        raw_res = ocr.predict(arr) or []
+        out: list[tuple[list[list[float]], str, float]] = []
+        for page_res in raw_res:
+            texts = page_res.get("rec_texts", []) if hasattr(page_res, "get") else []
+            scores = page_res.get("rec_scores", []) if hasattr(page_res, "get") else []
+            polys = page_res.get("rec_polys", []) if hasattr(page_res, "get") else []
+            for pts, txt, conf in zip(polys, texts, scores, strict=False):
+                poly_list = [[float(p[0]), float(p[1])] for p in pts]
+                out.append((poly_list, str(txt), float(conf)))
+        return out
+
+    raw_res = ocr.ocr(arr, cls=True) or []
+    lines = raw_res[0] if raw_res and isinstance(raw_res[0], list) else []
+    return [(entry[0], str(entry[1][0]), float(entry[1][1])) for entry in lines]
 
 
 def run_paddle(file_path: str, mime_type: str, dpi: int = 200) -> tuple[dict[str, Any], float]:
@@ -67,11 +107,8 @@ def run_paddle(file_path: str, mime_type: str, dpi: int = 200) -> tuple[dict[str
                 continue
             w, h = img.size
             arr = np.array(img)
-            raw_res = ocr.ocr(arr, cls=True) or []
             words: list[dict[str, Any]] = []
-            lines = raw_res[0] if raw_res and isinstance(raw_res[0], list) else []
-            for entry in lines:
-                pts, (txt, conf) = entry[0], entry[1]
+            for pts, txt, conf in _extract_lines_from_paddle(ocr, arr):
                 xs = [p[0] for p in pts]
                 ys = [p[1] for p in pts]
                 line_bbox = clamp_bbox([min(xs), min(ys), max(xs), max(ys)], w, h)

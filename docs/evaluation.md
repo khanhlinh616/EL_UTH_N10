@@ -33,7 +33,6 @@
 <!-- EVAL_TABLE_START -->
 | Phương pháp | OCR | Tập | F1 | Precision | Recall | Phát hiện lỗi | TB (ms) | Trạng thái |
 |---|---|---|---:|---:|---:|---:|---:|---|
-| A | tesseract | test_unseen | 0.149 | 0.226 | 0.112 | 100.0% | 325.0 | Đã chạy |
-| B | paddle | test_unseen | 0.000 | 0.000 | 0.000 | 0.0% | - | Đã chạy |
-| C | paddle | test_unseen | 0.000 | 0.000 | 0.000 | 0.0% | - | Đã chạy |
+| A | tesseract | test | 0.208 | 0.298 | 0.159 | 75.0% | 268.0 | Đã chạy |
+| B | paddle | test | 0.921 | 0.922 | 0.920 | 75.0% | 21486.3 | Đã chạy |
 <!-- EVAL_TABLE_END -->

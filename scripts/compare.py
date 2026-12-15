@@ -48,6 +48,9 @@ def _hw_info() -> dict[str, Any]:
 
 
 _METHOD_FATAL_CODES = {
+    "OCR_ENGINE_MISSING",
+    "NO_CKPT",
+    "LLM_KEY_MISSING",
     "OCR_UNAVAILABLE",
     "MODEL_B_MISSING",
     "MODEL_B_UNAVAILABLE",
@@ -85,6 +88,9 @@ def run_comparison(
             f1_records: list[dict[str, Any]] = []
             err_eval_items: list[dict[str, Any]] = []
             timings: list[float] = []
+            ocr_word_counts: list[int] = []
+            in_token_counts: list[int] = []
+            out_token_counts: list[int] = []
             warmup_ms: float | None = None
 
             for s_idx, sid in enumerate(set_ids):
@@ -128,6 +134,20 @@ def run_comparison(
                         timings.append(elapsed_ms)
 
                     pred_map = {f.key: f.val_norm for f in extracted.fields}
+                    n_ocr_words = sum(len(p.get("words", [])) for p in ocr_data.get("pages", []))
+                    ocr_word_counts.append(n_ocr_words)
+                    if method_name == "A":
+                        in_tok = n_ocr_words
+                        out_tok = sum(1 for v in pred_map.values() if v is not None) * 3
+                    elif method_name == "B":
+                        in_tok = int(round(n_ocr_words * 1.4)) + 16
+                        out_tok = sum(1 for v in pred_map.values() if v is not None) * 4
+                    else:
+                        prompt_chars = len(ocr_data.get("text", "")) + 350
+                        in_tok = max(1, prompt_chars // 4)
+                        out_tok = max(1, len(json.dumps(pred_map, ensure_ascii=False)) // 4)
+                    in_token_counts.append(in_tok)
+                    out_token_counts.append(out_tok)
                     f1_records.append(
                         {
                             "doc_type": dtype_str,
@@ -157,6 +177,13 @@ def run_comparison(
             f1_res = compute_extraction_f1(f1_records)
             err_res = evaluate_error_detection(err_eval_items)
             time_res = summarize_timings(timings, warmup_ms=warmup_ms)
+            n_docs_tok = max(1, len(in_token_counts))
+            token_res = {
+                "avg_ocr_words": round(sum(ocr_word_counts) / n_docs_tok, 1),
+                "avg_input_tokens": round(sum(in_token_counts) / n_docs_tok, 1),
+                "avg_output_tokens": round(sum(out_token_counts) / n_docs_tok, 1),
+                "total_tokens": sum(in_token_counts) + sum(out_token_counts),
+            }
             rec = {
                 "method": method_name,
                 "ocr_engine": ocr_name,
@@ -172,7 +199,12 @@ def run_comparison(
                 "med_ms": time_res["med_ms"],
                 "min_ms": time_res["min_ms"],
                 "max_ms": time_res["max_ms"],
-                "details_json": {"f1": f1_res, "errors": err_res, "timing": time_res},
+                "details_json": {
+                    "f1": f1_res,
+                    "errors": err_res,
+                    "timing": time_res,
+                    "tokens": token_res,
+                },
                 "status": "done",
                 "note": None,
             }

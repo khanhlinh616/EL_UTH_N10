@@ -17,6 +17,7 @@ import {
   editField,
   getCapabilities,
   getDocFileUrl,
+  getRules,
   getSetDetail,
   reopenSet,
   restoreField,
@@ -43,6 +44,7 @@ export default function DetailPage({ setId, onBack }) {
   const [error, setError] = useState("");
   const [actionErr, setActionErr] = useState(null);
   const [caps, setCaps] = useState(null);
+  const [issueGuides, setIssueGuides] = useState({});
 
   const [activeDocId, setActiveDocId] = useState(null);
   const [selectedFieldId, setSelectedFieldId] = useState(null);
@@ -74,6 +76,12 @@ export default function DetailPage({ setId, onBack }) {
   useEffect(() => {
     loadDetail();
     getCapabilities().then(setCaps).catch(() => {});
+    getRules()
+      .then((d) => {
+        const map = Object.fromEntries((d.issue_explanations || []).map((x) => [x.code, x]));
+        setIssueGuides(map);
+      })
+      .catch(() => {});
   }, [setId]);
 
   useEffect(() => {
@@ -488,26 +496,34 @@ export default function DetailPage({ setId, onBack }) {
               </p>
             ) : (
               <div>
-                {detail.issues.map((iss) => (
-                  <div
-                    key={iss.id}
-                    className={`issue-item ${iss.severity === "error" ? "is-error" : "is-warning"}`}
-                    onClick={() => handleSelectIssue(iss)}
-                  >
-                    {iss.severity === "error" ? (
-                      <AlertCircle size={16} color="var(--c-err)" style={{ flexShrink: 0, marginTop: 2 }} />
-                    ) : (
-                      <AlertTriangle size={16} color="var(--c-warn)" style={{ flexShrink: 0, marginTop: 2 }} />
-                    )}
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: "0.875rem", fontWeight: 500 }}>{iss.message}</div>
-                      <div style={{ fontSize: "0.78rem", color: "var(--c-muted)" }}>
-                        {iss.code} · {iss.status === "open" ? "Mở" : "Đã hết"}
-                        {(iss.val_left || iss.val_right) ? ` · ${iss.val_left} vs ${iss.val_right}` : ""}
+                {detail.issues.map((iss) => {
+                  const guide = issueGuides[iss.code];
+                  return (
+                    <div
+                      key={iss.id}
+                      className={`issue-item ${iss.severity === "error" ? "is-error" : "is-warning"}`}
+                      onClick={() => handleSelectIssue(iss)}
+                    >
+                      {iss.severity === "error" ? (
+                        <AlertCircle size={16} color="var(--c-err)" style={{ flexShrink: 0, marginTop: 2 }} />
+                      ) : (
+                        <AlertTriangle size={16} color="var(--c-warn)" style={{ flexShrink: 0, marginTop: 2 }} />
+                      )}
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: "0.875rem", fontWeight: 500 }}>{iss.message}</div>
+                        <div style={{ fontSize: "0.78rem", color: "var(--c-muted)" }}>
+                          {iss.code} · {iss.status === "open" ? "Mở" : "Đã hết"}
+                          {(iss.val_left || iss.val_right) ? ` · ${iss.val_left} vs ${iss.val_right}` : ""}
+                        </div>
+                        {guide && (
+                          <div style={{ fontSize: "0.78rem", color: "var(--c-muted)", marginTop: "0.2rem" }}>
+                            Giải thích: {guide.description} Cách xử lý: {guide.how_to_fix}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

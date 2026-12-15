@@ -1,18 +1,40 @@
 import { AlertCircle, AlertTriangle, BookOpen, CheckCircle2, Scale } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getRules } from "../api";
+import { getRules, getSetDetail, listSets } from "../api";
 
 export default function RulesPage() {
   const [data, setData] = useState(null);
+  const [checkedSets, setCheckedSets] = useState([]);
+  const [selectedSetId, setSelectedSetId] = useState("");
+  const [setDetail, setSetDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getRules()
-      .then(setData)
+    Promise.all([getRules(), listSets()])
+      .then(([rulesData, setsData]) => {
+        setData(rulesData);
+        const done = (setsData.items || []).filter((s) =>
+          ["review", "confirmed", "rejected"].includes(s.status)
+        );
+        setCheckedSets(done);
+        if (done.length > 0) {
+          setSelectedSetId(String(done[0].id));
+        }
+      })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!selectedSetId) {
+      setSetDetail(null);
+      return;
+    }
+    getSetDetail(selectedSetId)
+      .then(setSetDetail)
+      .catch(() => setSetDetail(null));
+  }, [selectedSetId]);
 
   if (loading) return <p style={{ color: "var(--c-muted)" }}>Đang tải quy tắc kiểm tra...</p>;
   if (error) {
@@ -25,14 +47,19 @@ export default function RulesPage() {
   }
   if (!data) return null;
 
+  const explainMap = Object.fromEntries(
+    (data.issue_explanations || []).map((x) => [x.code, x])
+  );
+  const actualIssues = setDetail?.issues || [];
+
   return (
     <div>
       <div style={{ marginBottom: "1.25rem" }}>
         <h2 style={{ margin: 0, fontSize: "1.35rem", fontWeight: 600 }}>
-          Quy tắc kiểm tra & Giải thích lỗi
+          Quy tắc kiểm tra & Giải thích lỗi thực tế
         </h2>
         <p style={{ margin: "0.2rem 0 0", color: "var(--c-muted)", fontSize: "0.875rem" }}>
-          Trường bắt buộc theo từng loại chứng từ, quy tắc đối chiếu chéo và hướng dẫn xử lý lỗi
+          Trường bắt buộc theo từng loại chứng từ, quy tắc đối chiếu chéo và giải thích lỗi phát sinh sau khi kiểm tra
         </p>
       </div>
 
@@ -104,38 +131,75 @@ export default function RulesPage() {
       </div>
 
       <div className="card">
-        <h3 style={{ marginTop: 0, fontSize: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <CheckCircle2 size={17} color="var(--c-accent)" />
-          Giải thích các mã lỗi & cách xử lý
-        </h3>
-        <div>
-          {data.issue_explanations.map((item) => (
-            <div
-              key={item.code}
-              className={`issue-item ${item.severity === "error" ? "is-error" : "is-warning"}`}
-              style={{ cursor: "default" }}
-            >
-              {item.severity === "error" ? (
-                <AlertCircle size={16} color="var(--c-err)" style={{ flexShrink: 0, marginTop: 3 }} />
-              ) : (
-                <AlertTriangle size={16} color="var(--c-warn)" style={{ flexShrink: 0, marginTop: 3 }} />
-              )}
-              <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-                  <strong>{item.title}</strong>
-                  <span className="badge">{item.code}</span>
-                  <span className={`badge ${item.severity === "error" ? "badge-error" : "badge-warning"}`}>
-                    {item.severity === "error" ? "Lỗi" : "Cảnh báo"}
-                  </span>
-                </div>
-                <div style={{ fontSize: "0.86rem", marginTop: "0.25rem" }}>{item.description}</div>
-                <div style={{ fontSize: "0.82rem", color: "var(--c-muted)", marginTop: "0.2rem" }}>
-                  Cách xử lý: {item.how_to_fix}
-                </div>
-              </div>
-            </div>
-          ))}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.75rem",
+            marginBottom: "0.9rem",
+          }}
+        >
+          <h3 style={{ margin: 0, fontSize: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <CheckCircle2 size={17} color="var(--c-accent)" />
+            Giải thích lỗi phát sinh (sau khi kiểm tra)
+          </h3>
+          {checkedSets.length > 0 && (
+            <select value={selectedSetId} onChange={(e) => setSelectedSetId(e.target.value)}>
+              {checkedSets.map((s) => (
+                <option key={s.id} value={String(s.id)}>
+                  #{s.id} · {s.name || "Không tên"} ({s.open_issues} lỗi mở)
+                </option>
+              ))}
+            </select>
+          )}
         </div>
+
+        {checkedSets.length === 0 ? (
+          <p style={{ color: "var(--c-muted)", margin: 0 }}>
+            Chưa có bộ chứng từ nào được kiểm tra. Hãy tải bộ chứng từ và bấm &ldquo;Xử lý&rdquo; để xem giải thích lỗi phát sinh.
+          </p>
+        ) : actualIssues.length === 0 ? (
+          <p style={{ color: "var(--c-ok)", margin: 0 }}>
+            Bộ #{selectedSetId} không có lỗi phát sinh sau khi kiểm tra.
+          </p>
+        ) : (
+          <div>
+            {actualIssues.map((iss) => {
+              const guide = explainMap[iss.code];
+              return (
+                <div
+                  key={iss.id}
+                  className={`issue-item ${iss.severity === "error" ? "is-error" : "is-warning"}`}
+                  style={{ cursor: "default" }}
+                >
+                  {iss.severity === "error" ? (
+                    <AlertCircle size={16} color="var(--c-err)" style={{ flexShrink: 0, marginTop: 3 }} />
+                  ) : (
+                    <AlertTriangle size={16} color="var(--c-warn)" style={{ flexShrink: 0, marginTop: 3 }} />
+                  )}
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                      <strong>{guide?.title || iss.code}</strong>
+                      <span className="badge">{iss.code}</span>
+                      <span className={`badge ${iss.severity === "error" ? "badge-error" : "badge-warning"}`}>
+                        {iss.severity === "error" ? "Lỗi" : "Cảnh báo"}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: "0.86rem", marginTop: "0.25rem" }}>{iss.message}</div>
+                    {guide && (
+                      <div style={{ fontSize: "0.82rem", color: "var(--c-muted)", marginTop: "0.25rem" }}>
+                        <div>Nguyên nhân: {guide.description}</div>
+                        <div>Cách xử lý: {guide.how_to_fix}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
