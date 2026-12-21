@@ -1,5 +1,6 @@
 """FR-04: PaddleOCR runner with direct PDF text-layer support (PaddleOCR 2.x & 3.x)."""
 
+import importlib.util
 import os
 import time
 from pathlib import Path
@@ -21,6 +22,11 @@ def _get_paddle():
     if _PADDLE_INSTANCE is not None:
         return _PADDLE_INSTANCE
     os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
+    if importlib.util.find_spec("torch") is not None:
+        try:
+            import torch  # noqa: F401
+        except ImportError:
+            pass
     try:
         from paddleocr import PaddleOCR
     except ImportError as exc:

@@ -144,7 +144,7 @@ class LayoutLMv3Extractor(BaseExtractor):
             import torch
             from transformers import AutoModelForTokenClassification, AutoProcessor
         except ImportError as exc:
-            raise AppError("NO_CKPT", detail=f"transformers/torch missing: {exc}") from exc
+            raise AppError("B_DEPS_MISSING", detail=f"transformers/torch missing: {exc}") from exc
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self._processor = AutoProcessor.from_pretrained(str(ckpt_dir), apply_ocr=False)
