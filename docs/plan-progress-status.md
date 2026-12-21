@@ -93,6 +93,14 @@ flowchart LR
 - [x] F4: Khắc phục "luôn 0 lỗi" — nguyên nhân đứt ở tầng OCR/Ext (`a.py` trước đây trả `raw_items=[]` và chỉ khớp cùng dòng, bỏ qua PDF text layer) và tầng Val (`req.py` bỏ qua khi `items=[]`, `qty.py`/`wt.py` im lặng khi trường `null`, FE hiển thị "Không phát hiện lỗi" cả khi chưa chạy). Đã bổ sung đọc lớp chữ PDF trực tiếp (`pymupdf`), tách dòng/cột bằng không gian & đồng nghĩa Anh/Việt, cảnh báo `UNCOMPARED`, lỗi `NOT_DOC`, và kiểm chứng trên 2 template mới + `samples/files`.
 - [x] F5: Giao diện nền trắng tối giản, token CSS (`#4f46e5`), icon `lucide-react`, nút phân đoạn phương pháp, danh sách lỗi & hàng gọn. Tham khảo bố cục: `https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/ollama/DESIGN.md` (đã xóa khỏi `.cache/`).
 
+### Triển khai 24/7 (D1–D6)
+- [ ] D1: Hoàn thiện `deploy/Dockerfile`, `.dockerignore`, `deploy/compose.yml`, `deploy/entrypoint.sh`, migration SQLite pass (`test_deploy_protections.py`); chưa test migration PostgreSQL và `docker build` do thiếu Docker daemon.
+- [ ] D2: Hoàn thiện Caddy (`deploy/caddy-entrypoint.sh`) + rate limit `/api/`, tắt `/docs`/`/openapi.json` ở `prod`, giới hạn upload chunk, `CK_MAX_JOBS`, `CK_LLM_DAILY_MAX`; đã test FastAPI local (`test_deploy_protections.py`), chưa test Caddy `basic_auth` 401 thực tế.
+- [ ] D3: Hoàn thiện `scripts/cleanup.py` (đã test pass) và `deploy/backup.sh`; chưa thử khôi phục thực tế trên container PostgreSQL.
+- [x] D4: Hoàn thiện `deploy/update.sh`, log ra stdout + `json-file` rotation (`10m` x `5`), hướng dẫn firewall/SSH/unattended-upgrades trong `docs/deploy.md`.
+- [ ] D5: Chưa đo được RAM đỉnh/thời gian trong container cho 3 PDF (A, C, B CPU) do Docker Desktop chưa chạy.
+- [ ] D6: Hoàn thiện `docs/deploy.md` (36 dòng), mục `Triển khai` trong `README.md` (4 dòng), `.env.example`, `docker compose config -q` pass; chưa chạy stack container với `CK_DOMAIN=localhost`.
+
 ## Chặn
 - Git (commit/push): Workspace hiện tại giải nén không có `.git` và `git push --dry-run` với tài khoản Windows Credential Manager (`nguyenthinhuy04062006-droid`) bị từ chối `403 Permission denied` trên `khanhlinh616/EL_UTH_N10.git` — cần cấp quyền Collaborator hoặc đăng nhập đúng tài khoản có quyền ghi và cấu hình git local (`chipbong.616@gmail.com`).
 - P6 (Tesseract) & FE build: Máy thực nghiệm chưa cài `tesseract.exe` và `node`/`npm` — cần cài Tesseract OCR và Node.js để chạy A+Tesseract và `npm run build`.

@@ -1,0 +1,101 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ck15}
+      POSTGRES_USER: ${POSTGRES_USER:-ck15}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ck15_change_me}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-ck15} -d $${POSTGRES_DB:-ck15}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CK_ENV: ${CK_ENV:-prod}
+      CK_DOMAIN: ${CK_DOMAIN:-localhost}
+      CK_CORS_ORIGINS: ${CK_CORS_ORIGINS:-}
+      CK_DB_URL: ${CK_DB_URL:-postgresql+psycopg://${POSTGRES_USER:-ck15}:${POSTGRES_PASSWORD:-ck15_change_me}@db:5432/${POSTGRES_DB:-ck15}}
+      CK_DATA_DIR: /app/data
+      CK_FE_DIST_DIR: /app/fe/dist
+      CK_MAX_FILE_MB: ${CK_MAX_FILE_MB:-20}
+      CK_MAX_PAGES: ${CK_MAX_PAGES:-20}
+      CK_OCR_DPI: ${CK_OCR_DPI:-200}
+      CK_TESSERACT_CMD: ${CK_TESSERACT_CMD:-tesseract}
+      CK_PADDLE_USE_GPU: "false"
+      CK_MODEL_B_DIR: /app/data/ckpt/layoutlmv3
+      CK_LLM_PROVIDER: ${CK_LLM_PROVIDER:-gemini}
+      CK_LLM_MODEL: ${CK_LLM_MODEL:-gemini-3.5-flash}
+      CK_LLM_KEY: ${CK_LLM_KEY:-}
+      CK_LLM_BASE_URL: ${CK_LLM_BASE_URL:-}
+      CK_LLM_TEMPERATURE: ${CK_LLM_TEMPERATURE:-0.0}
+      CK_LLM_MAX_RETRIES: ${CK_LLM_MAX_RETRIES:-2}
+      CK_LLM_TIMEOUT_SEC: ${CK_LLM_TIMEOUT_SEC:-120}
+      CK_RATE_LIMIT_PER_MIN: ${CK_RATE_LIMIT_PER_MIN:-60}
+      CK_LOGIN_RATE_LIMIT_PER_MIN: ${CK_LOGIN_RATE_LIMIT_PER_MIN:-10}
+      CK_MAX_JOBS: ${CK_MAX_JOBS:-1}
+      CK_LLM_DAILY_MAX: ${CK_LLM_DAILY_MAX:-100}
+      CK_JWT_SECRET: ${CK_JWT_SECRET:-}
+      CK_JWT_EXPIRE_MIN: ${CK_JWT_EXPIRE_MIN:-480}
+    volumes:
+      - uploads_data:/app/data/uploads
+      - ckpt_data:/app/data/ckpt
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CK_DOMAIN: ${CK_DOMAIN:-localhost}
+      CK_MAX_UPLOAD_MB: ${CK_MAX_UPLOAD_MB:-25}
+      CK_BASIC_AUTH_USER: ${CK_BASIC_AUTH_USER:-}
+      CK_BASIC_AUTH_HASH: ${CK_BASIC_AUTH_HASH:-}
+    volumes:
+      - ./caddy-entrypoint.sh:/etc/caddy/caddy-entrypoint.sh:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    entrypoint: ["/bin/sh", "/etc/caddy/caddy-entrypoint.sh"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  pg_data:
+  uploads_data:
+  ckpt_data:
+  caddy_data:
+  caddy_config:

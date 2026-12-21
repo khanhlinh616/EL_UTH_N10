@@ -1,5 +1,6 @@
 """API routes for document sets, uploads, processing runs, and manual review."""
 
+import threading
 from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Request, UploadFile
@@ -7,14 +8,18 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db_session
+from app.api.deps import get_current_user, get_db_session
 from app.core.errors import AppError
 from app.repo.sets import SetRepo
 from app.svc import pipeline as pipeline_svc
 from app.svc import review as review_svc
 from app.svc import sets as sets_svc
 
-router = APIRouter(prefix="/api/sets", tags=["sets"])
+router = APIRouter(
+    prefix="/api/sets",
+    tags=["sets"],
+    dependencies=[Depends(get_current_user)],
+)
 
 
 class CreateSetReq(BaseModel):
@@ -42,15 +47,25 @@ class DecisionReq(BaseModel):
 
 
 def _run_in_background(
-    session_factory, run_id: int, ocr_dpi: int, retry_failed_only: bool
+    session_factory,
+    run_id: int,
+    ocr_dpi: int,
+    retry_failed_only: bool,
+    job_semaphore: threading.Semaphore | None = None,
 ) -> None:
-    db = session_factory()
+    if job_semaphore is not None:
+        job_semaphore.acquire()
     try:
-        pipeline_svc.execute_run(
-            db, run_id=run_id, ocr_dpi=ocr_dpi, retry_failed_only=retry_failed_only
-        )
+        db = session_factory()
+        try:
+            pipeline_svc.execute_run(
+                db, run_id=run_id, ocr_dpi=ocr_dpi, retry_failed_only=retry_failed_only
+            )
+        finally:
+            db.close()
     finally:
-        db.close()
+        if job_semaphore is not None:
+            job_semaphore.release()
 
 
 @router.post("", status_code=201)
@@ -83,14 +98,30 @@ async def upload_doc(
     file: UploadFile = File(...),
     db: Session = Depends(get_db_session),
 ):
-    content = await file.read()
+    settings = request.app.state.settings
+    max_bytes = settings.max_file_mb * 1024 * 1024
+    chunks: list[bytes] = []
+    total_read = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total_read += len(chunk)
+        if total_read > max_bytes:
+            raise AppError(
+                "FILE_TOO_BIG",
+                name=Path(file.filename or "upload").name,
+                max_mb=settings.max_file_mb,
+            )
+        chunks.append(chunk)
+    content = b"".join(chunks)
     doc = sets_svc.upload_doc(
         db=db,
         set_id=set_id,
         doc_type=doc_type,
         orig_name=file.filename or "upload",
         content=content,
-        settings=request.app.state.settings,
+        settings=settings,
     )
     return {
         "id": doc.id,
@@ -132,6 +163,7 @@ def start_run(
         method=body.method,
         ocr_engine=body.ocr_engine,
         overwrite_manual=body.overwrite_manual,
+        settings=request.app.state.settings,
     )
     background_tasks.add_task(
         _run_in_background,
@@ -139,6 +171,7 @@ def start_run(
         run.id,
         request.app.state.settings.ocr_dpi,
         body.retry_failed_only,
+        getattr(request.app.state, "job_semaphore", None),
     )
     return {
         "run_id": run.id,

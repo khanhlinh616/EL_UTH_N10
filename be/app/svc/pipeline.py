@@ -6,9 +6,11 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
 from app.core.errors import DOC_TYPE_LABELS, AppError
 from app.core.schema import DOC_SCHEMAS, DocType, ExtractedDoc, SetStatus
 from app.ext.base import BaseExtractor
+from app.ext.c import check_llm_daily_quota
 from app.models.db import Run
 from app.repo.runs import RunRepo
 from app.repo.sets import SetRepo
@@ -67,6 +69,7 @@ def start_run(
     method: str,
     ocr_engine: str | None = None,
     overwrite_manual: bool = False,
+    settings: Settings | None = None,
 ) -> Run:
     set_repo = SetRepo(db)
     run_repo = RunRepo(db)
@@ -88,6 +91,10 @@ def start_run(
 
     if not doc_set.docs:
         raise AppError("NO_DOCS")
+
+    if method == "C":
+        cfg = settings or get_settings()
+        check_llm_daily_quota(cfg.data_dir, cfg.llm_daily_max)
 
     latest_run = run_repo.get_latest_run(set_id)
     if latest_run and not overwrite_manual:
