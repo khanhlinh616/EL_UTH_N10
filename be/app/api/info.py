@@ -3,12 +3,16 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db_session
+from app.api.deps import get_current_user, get_db_session
 from app.core.errors import DOC_TYPE_LABELS
 from app.core.schema import DOC_SCHEMAS, RULE_SEVERITY, DocType, RuleCode
 from app.repo.evals import EvalRepo
 
-router = APIRouter(prefix="/api", tags=["info"])
+router = APIRouter(
+    prefix="/api",
+    tags=["info"],
+    dependencies=[Depends(get_current_user)],
+)
 
 _ISSUE_GUIDE: dict[RuleCode, tuple[str, str, str]] = {
     RuleCode.DOC_MISSING: (

@@ -7,6 +7,7 @@ from app.ext.a import RuleExtractor
 from app.ext.base import BaseExtractor
 from app.main import create_app
 from app.ocr.tess import run_tesseract
+from app.svc.auth import create_access_token, create_user_account
 from app.svc.pipeline import register_extractor, register_ocr_runner
 from app.val.issue import validate_set
 from fastapi.testclient import TestClient
@@ -200,11 +201,19 @@ def test_not_doc_error_when_mostly_empty(tmp_path: Path):
                 items=[],
             )
 
-    cfg = Settings(db_url=f"sqlite:///{tmp_path / 'nd.db'}", data_dir=tmp_path)
+    cfg = Settings(
+        db_url=f"sqlite:///{tmp_path / 'nd.db'}",
+        data_dir=tmp_path,
+        jwt_secret="test-jwt-secret-key-at-least-32-chars",
+    )
     register_ocr_runner("mock_nd", lambda _p, _m, _d: ({"text": "random text", "pages": []}, 1.0))
     register_extractor("empty_mock", _EmptyExt())
     app = create_app(cfg)
+    with app.state.session_factory() as db:
+        user = create_user_account(db, "nd_tester", "StrongPass9")
+    tok = create_access_token(user, cfg)
     with TestClient(app) as c:
+        c.headers.update({"Authorization": f"Bearer {tok}"})
         sid = c.post("/api/sets", json={"name": "WrongDoc"}).json()["id"]
         img_path = tmp_path / "x.png"
         img = Image.new("RGB", (200, 100), "white")

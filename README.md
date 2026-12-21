@@ -60,12 +60,14 @@ cp .env.example .env
 | `CK_TESSERACT_CMD` | OCR | Đường dẫn lệnh `tesseract` |
 | `CK_PADDLE_USE_GPU` | OCR | Bật/tắt GPU cho PaddleOCR |
 | `CK_MODEL_B_DIR` | Extractor B | Thư mục checkpoint LayoutLMv3 |
-| `CK_LLM_PROVIDER` | Extractor C | Nhà cung cấp LLM API |
-| `CK_LLM_MODEL` | Extractor C | Tên mô hình LLM |
-| `CK_LLM_KEY` | Extractor C | Khóa API LLM (không commit) |
-| `CK_LLM_TEMPERATURE` | Extractor C | Nhiệt độ sinh (mặc định `0.0`) |
-| `CK_LLM_MAX_RETRIES` | Extractor C | Số lần thử lại khi JSON lỗi |
+| `CK_LLM_PROVIDER` | Extractor C | Nhà cung cấp LLM API (`gemini`, `openai`, `openai_compat`) |
+| `CK_LLM_MODEL` | Extractor C | Tên mô hình LLM (mặc định `gemini-3.5-flash` khi dùng Gemini) |
+| `CK_LLM_KEY` | Extractor C | Khóa API LLM (lấy từ nhà cung cấp, chỉ lưu trong `.env`, không commit) |
+| `CK_LLM_TEMPERATURE` | Extractor C | Nhiệt độ cho OpenAI (`0.0`); Gemini 3 giữ mặc định của mô hình |
+| `CK_LLM_MAX_RETRIES` | Extractor C | Số lần thử lại khi JSON lỗi (mặc định `2`) |
 | `CK_LLM_TIMEOUT_SEC` | Extractor C | Timeout gọi API (giây) |
+
+> Để bật **Phương pháp C** với Google Gemini: sao chép `.env.example` thành `.env`, giữ `CK_LLM_PROVIDER=gemini`, `CK_LLM_MODEL=gemini-3.5-flash`, điền `CK_LLM_KEY` rồi khởi động lại backend.
 
 ## 5. Khởi chạy và kiểm thử
 
@@ -95,3 +97,18 @@ cd fe; npm.cmd install; npm.cmd run dev
 
 - Nhánh làm việc theo phase: `p<N>-<slug>` tách từ `main`.
 - Commit theo Conventional Commits: `<type>(<fr|p>): <động từ> <việc>`.
+
+## 8. Triển khai
+
+- Đóng gói chạy 24/7 qua HTTPS với `deploy/compose.yml` (`app`, PostgreSQL `db`, `caddy`).
+- Xem hướng dẫn cấu hình `.env`, bảo mật VPS, backup/khôi phục và cập nhật tại [docs/deploy.md](docs/deploy.md).
+
+## 9. Tài khoản và đăng nhập
+
+- Cấu hình `CK_JWT_SECRET` (tối thiểu 32 ký tự) trong `.env`, chạy `alembic upgrade head`, rồi tạo tài khoản (không hỗ trợ tự đăng ký công khai):
+```powershell
+.\.venv\Scripts\python.exe scripts\create_user.py --username operator
+```
+- Script sẽ yêu cầu nhập mật khẩu 2 lần (8–64 ký tự) qua `getpass`. Mở giao diện web để đăng nhập bằng tài khoản vừa tạo (`POST /api/auth/login`, kiểm tra phiên qua `GET /api/auth/me`).
+- Tài khoản có `role=admin` (tạo bằng `--role admin`) có thể xem danh sách hoặc tạo thêm user qua `GET /api/auth/users` và `POST /api/auth/users`.
+- Đổi mật khẩu tài khoản hiện có: dùng nút **Đổi mật khẩu** trên web (`POST /api/auth/change-password`) hoặc chạy `.\.venv\Scripts\python.exe scripts\create_user.py --username <ten> --reset-password`.

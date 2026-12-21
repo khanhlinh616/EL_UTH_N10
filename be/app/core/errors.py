@@ -19,12 +19,107 @@ ERROR_CATALOG: dict[str, tuple[int, str, str]] = {
     "LLM_KEY_MISSING": (
         503,
         "Chưa cấu hình khóa LLM nên phương pháp C chưa chạy được.",
-        "Thêm khóa vào .env rồi khởi động lại máy chủ.",
+        "Thêm CK_LLM_KEY vào .env rồi khởi động lại máy chủ.",
+    ),
+    "LLM_PROVIDER_MISSING": (
+        503,
+        "Nhà cung cấp LLM “{provider}” chưa được cấu hình hoặc chưa hỗ trợ.",
+        "Đặt CK_LLM_PROVIDER là gemini, openai hoặc openai_compat trong .env rồi khởi động lại.",
+    ),
+    "LLM_QUOTA_EXCEEDED": (
+        429,
+        "API LLM đã vượt hạn mức hoặc giới hạn tốc độ (429 / Quota).",
+        "Chờ hết giới hạn phút/ngày hoặc kiểm tra hạn mức gói API với nhà cung cấp.",
+    ),
+    "LLM_BILLING_ERROR": (
+        402,
+        "Tài khoản API LLM gặp lỗi thanh toán hoặc chưa kích hoạt gói trả phí.",
+        "Kiểm tra trạng thái thanh toán (billing) trong bảng điều khiển của nhà cung cấp API.",
+    ),
+    "LLM_AUTH_FAILED": (
+        401,
+        "Khóa API LLM không hợp lệ hoặc không có quyền truy cập mô hình.",
+        "Kiểm tra lại CK_LLM_KEY và CK_LLM_MODEL trong .env rồi khởi động lại máy chủ.",
+    ),
+    "LLM_DAILY_LIMIT": (
+        429,
+        "Đã đạt giới hạn gọi LLM trong ngày ({max_calls} lượt/ngày).",
+        "Chờ sang ngày hôm sau hoặc dùng Phương pháp A/B.",
+    ),
+    "RATE_LIMITED": (
+        429,
+        "Bạn gửi quá nhiều yêu cầu từ IP này (tối đa {limit} lượt/phút).",
+        "Vui lòng chờ khoảng một phút rồi thử lại.",
+    ),
+    "JWT_SECRET_MISSING": (
+        503,
+        "Chưa cấu hình khóa ký JWT hợp lệ (CK_JWT_SECRET cần tối thiểu 32 ký tự).",
+        "Đặt CK_JWT_SECRET dài ít nhất 32 ký tự trong .env rồi khởi động lại máy chủ.",
+    ),
+    "AUTH_INVALID_CREDENTIALS": (
+        401,
+        "Tên đăng nhập hoặc mật khẩu không đúng.",
+        "Kiểm tra lại tên đăng nhập và mật khẩu rồi thử lại.",
+    ),
+    "AUTH_REQUIRED": (
+        401,
+        "Cần đăng nhập để thực hiện thao tác này.",
+        "Đăng nhập lại bằng tài khoản hợp lệ.",
+    ),
+    "AUTH_INVALID_TOKEN": (
+        401,
+        "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+        "Đăng nhập lại để lấy phiên truy cập mới.",
+    ),
+    "PASSWORD_POLICY": (
+        400,
+        "Mật khẩu phải dài từ 8 đến 64 ký tự (tối đa 72 byte UTF-8).",
+        "Nhập mật khẩu có độ dài từ 8 đến 64 ký tự.",
+    ),
+    "USER_EXISTS": (
+        409,
+        "Tên đăng nhập “{username}” đã tồn tại.",
+        "Chọn tên đăng nhập khác.",
+    ),
+    "ADMIN_REQUIRED": (
+        403,
+        "Chỉ tài khoản quản trị viên (admin) mới có quyền thực hiện thao tác này.",
+        "Đăng nhập bằng tài khoản có vai trò admin.",
+    ),
+    "INVALID_USERNAME": (
+        400,
+        "Tên đăng nhập không hợp lệ (1–64 ký tự, không để trống).",
+        "Nhập tên đăng nhập hợp lệ từ 1 đến 64 ký tự.",
+    ),
+    "INVALID_ROLE": (
+        400,
+        "Vai trò tài khoản không hợp lệ (chỉ nhận user hoặc admin).",
+        "Chọn vai trò là user hoặc admin.",
+    ),
+    "AUTH_WRONG_CURRENT_PASSWORD": (
+        400,
+        "Mật khẩu hiện tại không đúng.",
+        "Nhập lại đúng mật khẩu hiện tại của tài khoản.",
+    ),
+    "PASSWORD_SAME_AS_OLD": (
+        400,
+        "Mật khẩu mới phải khác mật khẩu hiện tại.",
+        "Chọn mật khẩu mới khác với mật khẩu cũ.",
+    ),
+    "USER_NOT_FOUND": (
+        404,
+        "Không tìm thấy tài khoản “{username}”.",
+        "Kiểm tra lại tên đăng nhập hoặc tạo tài khoản mới.",
     ),
     "NO_CKPT": (
         503,
         "Phương pháp B chưa có mô hình đã huấn luyện.",
         "Huấn luyện theo docs/training.md hoặc chọn phương pháp khác.",
+    ),
+    "B_DEPS_MISSING": (
+        503,
+        "Phương pháp B chưa cài đủ thư viện chạy mô hình (torch, transformers).",
+        "Cài torch và transformers vào môi trường ảo rồi khởi động lại máy chủ.",
     ),
     "FILE_CORRUPT": (
         400,

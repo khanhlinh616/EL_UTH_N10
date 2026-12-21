@@ -15,8 +15,8 @@ import { useEffect, useState } from "react";
 import {
   decideSet,
   editField,
+  fetchDocFileBlobUrl,
   getCapabilities,
-  getDocFileUrl,
   getRules,
   getSetDetail,
   reopenSet,
@@ -38,7 +38,7 @@ const METHODS = [
   { id: "C", label: "C · LLM", ocr: "paddle" },
 ];
 
-export default function DetailPage({ setId, onBack }) {
+export default function DetailPage({ setId, authToken, onBack }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,11 +47,13 @@ export default function DetailPage({ setId, onBack }) {
   const [issueGuides, setIssueGuides] = useState({});
 
   const [activeDocId, setActiveDocId] = useState(null);
+  const [docObjectUrl, setDocObjectUrl] = useState("");
   const [selectedFieldId, setSelectedFieldId] = useState(null);
   const [zoom, setZoom] = useState(1);
 
   const [method, setMethod] = useState("A");
   const [ocrEngine, setOcrEngine] = useState("tesseract");
+  const [methodSynced, setMethodSynced] = useState(false);
   const [running, setRunning] = useState(false);
 
   const [editingFieldId, setEditingFieldId] = useState(null);
@@ -74,6 +76,7 @@ export default function DetailPage({ setId, onBack }) {
   }
 
   useEffect(() => {
+    setMethodSynced(false);
     loadDetail();
     getCapabilities().then(setCaps).catch(() => {});
     getRules()
@@ -83,6 +86,26 @@ export default function DetailPage({ setId, onBack }) {
       })
       .catch(() => {});
   }, [setId]);
+
+  useEffect(() => {
+    if (methodSynced || !detail || !caps) return;
+    const latestMethod = detail.latest_run?.method;
+    if (latestMethod && METHODS.some((m) => m.id === latestMethod)) {
+      const matched = METHODS.find((m) => m.id === latestMethod);
+      setMethod(matched.id);
+      setOcrEngine(detail.latest_run.ocr_engine || matched.ocr);
+      setMethodSynced(true);
+      return;
+    }
+    if (caps.methods && !caps.methods.A?.available) {
+      const firstAvail = METHODS.find((m) => caps.methods[m.id]?.available);
+      if (firstAvail) {
+        setMethod(firstAvail.id);
+        setOcrEngine(firstAvail.ocr);
+      }
+    }
+    setMethodSynced(true);
+  }, [methodSynced, detail, caps]);
 
   useEffect(() => {
     if (detail?.status !== "running") return;
@@ -173,6 +196,39 @@ export default function DetailPage({ setId, onBack }) {
     }
   }
 
+  const currentDocId =
+    detail?.docs?.find((d) => d.id === activeDocId)?.id ?? detail?.docs?.[0]?.id ?? null;
+
+  useEffect(() => {
+    if (!detail?.id || !currentDocId || !authToken) {
+      setDocObjectUrl("");
+      return;
+    }
+    const controller = new AbortController();
+    let createdUrl = "";
+    setDocObjectUrl("");
+    fetchDocFileBlobUrl(detail.id, currentDocId, controller.signal)
+      .then((url) => {
+        if (controller.signal.aborted) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        createdUrl = url;
+        setDocObjectUrl(url);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setDocObjectUrl("");
+        }
+      });
+    return () => {
+      controller.abort();
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [detail?.id, currentDocId, authToken]);
+
   if (loading) return <p style={{ color: "var(--c-muted)" }}>Đang tải chi tiết bộ chứng từ...</p>;
   if (error) {
     return (
@@ -204,7 +260,9 @@ export default function DetailPage({ setId, onBack }) {
         ? ocrCap
         : null;
   const ocrPartialWarn =
-    !runBlockedReason && ocrCap && !ocrCap.available ? ocrCap : null;
+    detail.status !== "confirmed" && !runBlockedReason && ocrCap && !ocrCap.available
+      ? ocrCap
+      : null;
 
   return (
     <div>
@@ -324,16 +382,18 @@ export default function DetailPage({ setId, onBack }) {
             </div>
           </div>
           {activeDoc ? (
-            activeDoc.mime_type === "application/pdf" ? (
+            !docObjectUrl ? (
+              <p style={{ color: "var(--c-muted)" }}>Đang tải chứng từ...</p>
+            ) : activeDoc.mime_type === "application/pdf" ? (
               <iframe
                 title={activeDoc.orig_name}
-                src={getDocFileUrl(detail.id, activeDoc.id)}
+                src={docObjectUrl}
                 style={{ width: "100%", height: "620px", border: "1px solid var(--c-line)", borderRadius: "8px" }}
               />
             ) : (
               <div className="viewer-box">
                 <img
-                  src={getDocFileUrl(detail.id, activeDoc.id)}
+                  src={docObjectUrl}
                   alt={activeDoc.orig_name}
                   style={{ width: `${100 * zoom}%`, maxWidth: "none", display: "block" }}
                 />

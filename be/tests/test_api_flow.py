@@ -6,6 +6,7 @@ from app.core.config import Settings
 from app.core.schema import DocType, ExtractedDoc
 from app.ext.base import BaseExtractor, normalize_extracted_doc
 from app.main import create_app
+from app.svc.auth import create_user_account
 from app.svc.pipeline import register_extractor, register_ocr_runner
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -102,11 +103,19 @@ def client(tmp_path: Path):
         max_file_mb=1,
         max_pages=5,
         ocr_dpi=150,
+        jwt_secret="test-jwt-secret-key-at-least-32-chars",
     )
     register_ocr_runner("mock_ocr", lambda _p, _m, _d: ({"text": "sample ocr", "pages": []}, 1.0))
     register_extractor("mock", _FakeExtractor())
     app = create_app(cfg)
+    with app.state.session_factory() as db:
+        create_user_account(db, "tester", "password123")
     with TestClient(app) as c:
+        tok = c.post(
+            "/api/auth/login",
+            json={"username": "tester", "password": "password123"},
+        ).json()["access_token"]
+        c.headers.update({"Authorization": f"Bearer {tok}"})
         yield c, tmp_path
 
 

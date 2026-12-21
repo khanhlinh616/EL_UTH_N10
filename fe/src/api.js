@@ -1,25 +1,86 @@
 const API_BASE = "/api";
 
-async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, options);
+let authToken = null;
+let onUnauthorizedHandler = null;
+
+export function setAuthToken(token) {
+  authToken = token || null;
+}
+
+export function setOnUnauthorized(handler) {
+  onUnauthorizedHandler = typeof handler === "function" ? handler : null;
+}
+
+function buildHeaders(extra = {}) {
+  const headers = { ...extra };
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`;
+  }
+  return headers;
+}
+
+async function parseApiError(res) {
+  let msg = `HTTP ${res.status}`;
+  let fix = "";
+  let code = "";
+  try {
+    const err = await res.json();
+    msg = err.message || err.detail || msg;
+    fix = err.fix || "";
+    code = err.code || "";
+  } catch {
+    // ignore non-JSON error
+  }
+  const error = new Error(msg);
+  error.fix = fix;
+  error.code = code;
+  error.status = res.status;
+  return error;
+}
+
+async function request(path, options = {}, { skipAuthRedirect = false } = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: buildHeaders(options.headers),
+  });
   if (!res.ok) {
-    let msg = `HTTP ${res.status}`;
-    let fix = "";
-    let code = "";
-    try {
-      const err = await res.json();
-      msg = err.message || err.detail || msg;
-      fix = err.fix || "";
-      code = err.code || "";
-    } catch {
-      // ignore non-JSON error
+    if (res.status === 401 && !skipAuthRedirect && onUnauthorizedHandler) {
+      onUnauthorizedHandler();
     }
-    const error = new Error(msg);
-    error.fix = fix;
-    error.code = code;
-    throw error;
+    throw await parseApiError(res);
   }
   return res.json();
+}
+
+export function login(username, password) {
+  return request(
+    "/auth/login",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    },
+    { skipAuthRedirect: true },
+  );
+}
+
+export function getMe() {
+  return request("/auth/me");
+}
+
+export function changePassword(currentPassword, newPassword) {
+  return request(
+    "/auth/change-password",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
+    },
+    { skipAuthRedirect: true },
+  );
 }
 
 export function getCapabilities() {
@@ -59,8 +120,19 @@ export function getSetDetail(setId) {
   return request(`/sets/${setId}`);
 }
 
-export function getDocFileUrl(setId, docId) {
-  return `${API_BASE}/sets/${setId}/docs/${docId}/file`;
+export async function fetchDocFileBlobUrl(setId, docId, signal) {
+  const res = await fetch(`${API_BASE}/sets/${setId}/docs/${docId}/file`, {
+    headers: buildHeaders(),
+    signal,
+  });
+  if (!res.ok) {
+    if (res.status === 401 && onUnauthorizedHandler) {
+      onUnauthorizedHandler();
+    }
+    throw await parseApiError(res);
+  }
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
 }
 
 export function startRun(setId, { method, ocrEngine, overwriteManual = false, retryFailedOnly = false }) {
