@@ -53,19 +53,31 @@ def _extract_table_items(
     col_positions: list[tuple[str, float]] = []
 
     for l_idx, line in enumerate(lines):
-        line_norm = _norm_lbl(" ".join(w["text"] for w in line))
-        matched_cols: list[tuple[str, float]] = []
+        norm_w = [_norm_lbl(w["text"]) for w in line]
+        # Match multi-word column headers (e.g. "unit price") before shorter ones (e.g. "unit")
+        candidates: list[tuple[int, str, list[str]]] = []
         for col_key, synonyms in col_rules.items():
             for syn in synonyms:
-                syn_n = _norm_lbl(syn)
-                if re.search(rf"(^|\s){re.escape(syn_n)}(\s|$)", line_norm):
-                    # Find x-center of the first word matching syn
-                    syn_toks = syn_n.split()
-                    for wi in range(len(line)):
-                        if _norm_lbl(line[wi]["text"]) == syn_toks[0]:
-                            cx = (line[wi]["bbox"][0] + line[wi]["bbox"][2]) / 2.0
-                            matched_cols.append((col_key, cx))
-                            break
+                toks = _norm_lbl(syn).split()
+                if toks:
+                    candidates.append((len(toks), col_key, toks))
+        candidates.sort(key=lambda c: c[0], reverse=True)
+
+        used_wi: set[int] = set()
+        matched_keys: set[str] = set()
+        matched_cols: list[tuple[str, float]] = []
+        for _, col_key, syn_toks in candidates:
+            if col_key in matched_keys:
+                continue
+            span_len = len(syn_toks)
+            for wi in range(len(line) - span_len + 1):
+                if any(j in used_wi for j in range(wi, wi + span_len)):
+                    continue
+                if norm_w[wi : wi + span_len] == syn_toks:
+                    cx = (line[wi]["bbox"][0] + line[wi + span_len - 1]["bbox"][2]) / 2.0
+                    matched_cols.append((col_key, cx))
+                    matched_keys.add(col_key)
+                    used_wi.update(range(wi, wi + span_len))
                     break
         if len(matched_cols) >= 2:
             header_idx = l_idx
@@ -92,7 +104,7 @@ def _extract_table_items(
                 "total net",
                 "total gross",
             )
-        ):
+        ) or re.match(r"^(total|tổng|terms|payment|note)(\s|$)", low):
             break
 
         row_words: dict[str, list[str]] = {c[0]: [] for c in col_positions}
@@ -105,6 +117,23 @@ def _extract_table_items(
         if row and any(k in row for k in ("qty", "amount", "net_wt", "gross_wt")):
             items.append(row)
     return items
+
+
+def extract_items_for_doc(
+    doc_type: DocType,
+    ocr_data: dict[str, Any],
+    rules_path: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Extract table line items from OCR pages using column-header spatial alignment."""
+    rules = json.loads((rules_path or _DEFAULT_RULES_PATH).read_text(encoding="utf-8"))
+    col_rules: dict[str, list[str]] = rules.get(doc_type.value, {}).get("columns", {})
+    if not col_rules:
+        return []
+    raw_items: list[dict[str, Any]] = []
+    for page in ocr_data.get("pages", []):
+        lines = _group_words_into_lines(page.get("words", []))
+        raw_items.extend(_extract_table_items(lines, col_rules))
+    return raw_items
 
 
 class RuleExtractor(BaseExtractor):

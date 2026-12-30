@@ -6,6 +6,7 @@ from typing import Any
 
 from app.core.errors import AppError
 from app.core.schema import DOC_SCHEMAS, DocType, ExtractedDoc
+from app.ext.a import extract_items_for_doc
 from app.ext.base import BaseExtractor, normalize_extracted_doc
 
 
@@ -216,9 +217,11 @@ class LayoutLMv3Extractor(BaseExtractor):
                 ):
                     raw_fields[k] = v
 
+        raw_items = extract_items_for_doc(doc_type, ocr_data)
+
         return normalize_extracted_doc(
             doc_type=doc_type,
             raw_fields=raw_fields,
-            raw_items=[],
+            raw_items=raw_items,
             method="B",
         )
